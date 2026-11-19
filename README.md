@@ -1,0 +1,171 @@
+<p align="center">
+  <img src="src/main/webapp/assets/images/suam-logo-horizontal.svg" alt="SUAM" width="300">
+</p>
+
+<h3 align="center">Business Management Platform</h3>
+
+<p align="center">
+  Products · Inventory · Sales · Customers · Suppliers · Purchase Orders · Reports<br>
+  Java 21 · Jakarta Servlets &amp; JSP · JDBC · PostgreSQL · Tomcat 10.1 · Maven
+</p>
+
+---
+
+SUAM is a web-based business management platform for small and medium-sized retail businesses, starting with clothing stores. It keeps the catalogue, stock, sales and suppliers in one place, with transaction-safe inventory and a security-first foundation.
+
+> **Status — Week 1 foundation.** Secure login, first-run admin setup, the application shell and the live operations dashboard are done. Products & categories are next. See the [roadmap](#roadmap).
+
+## Features
+
+**Working now**
+
+- Operations dashboard matching the approved design: KPI cards with sparklines, recent sales, low-stock alerts, weekly sales chart, inventory donut, quick actions, date selector — all calculated from live data ([metric definitions](docs/METRICS.md))
+- Email/password login with BCrypt, rate limiting, session-fixation protection and 20-minute idle timeout
+- First-run setup page that creates the first administrator (no default passwords ever ship)
+- Admin / Staff roles enforced on the server for every route
+- CSRF tokens, strict Content-Security-Policy, security headers, generic error pages
+- Append-only audit log of security events
+- Responsive layout: fixed sidebar on desktop, slide-out menu on mobile
+- PostgreSQL schema for the whole MVP (13 tables) with constraints that keep stock and money consistent
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Presentation | JSP + JSTL, HTML5, CSS (custom properties), a little vanilla JS |
+| Controllers | Jakarta Servlets 6 |
+| Business logic | Service classes |
+| Persistence | DAO + JDBC `PreparedStatement`, HikariCP pool |
+| Database | PostgreSQL 14+ |
+| Runtime | Apache Tomcat 10.1, Java 21 |
+| Build / tests | Maven, JUnit 5 |
+
+## Project structure
+
+```
+suam/
+├── database/
+│   ├── 00_create_database.sql      # role + database (run once as postgres)
+│   ├── 01_schema.sql               # 13 tables, constraints, indexes, triggers
+│   ├── 02_grants.sql               # least-privilege grants for the app user
+│   ├── 03_sample_data.sql          # demo catalogue + 2 weeks of sales (dev only)
+│   └── 04_consistency_checks.sql   # every query should return 0 rows
+├── docs/                           # ERD, metric definitions, security plan
+└── src/main/
+    ├── java/com/suam/
+    │   ├── config/      # env-based config, connection pool, wiring
+    │   ├── controller/  # servlets
+    │   ├── service/     # business rules
+    │   ├── dao/         # SQL
+    │   ├── dto/ model/  # data carriers
+    │   ├── filter/      # security headers, authentication/authorization, CSRF
+    │   ├── util/        # BCrypt, rate limiter, CSRF tokens, validation
+    │   └── exception/
+    └── webapp/
+        ├── assets/{css,js,images}
+        └── WEB-INF/
+            ├── views/   # JSPs (only reachable through controllers)
+            ├── tags/    # icon + logo tag files
+            └── web.xml
+```
+
+## Getting started
+
+### 1. Prerequisites
+
+- **JDK 21** — `java -version`
+- **Maven 3.9+** — `mvn -v`
+- **PostgreSQL 14+** — `psql --version`
+- **VS Code** with the recommended extensions (VS Code will offer them when you open the folder)
+- Tomcat 10.1 is optional — Maven can download and run it for you (step 4)
+
+### 2. Create the database
+
+From the project folder (use your own strong password instead of `choose-a-strong-password`):
+
+```bash
+psql -U postgres -v app_password='choose-a-strong-password' -f database/00_create_database.sql
+psql -U postgres -d suam_db -f database/01_schema.sql
+psql -U postgres -d suam_db -f database/02_grants.sql
+psql -U postgres -d suam_db -f database/03_sample_data.sql      # optional demo data
+psql -U postgres -d suam_db -f database/04_consistency_checks.sql
+```
+
+> On Windows, if `psql` isn't found, use the full path, e.g. `"C:\Program Files\PostgreSQL\16\bin\psql.exe"`.
+
+### 3. Configure environment variables
+
+Credentials are never stored in the code. Copy `.env.example` to `.env` (git-ignored) and set `SUAM_DB_PASSWORD` to the password from step 2.
+
+**macOS / Linux**
+
+```bash
+cp .env.example .env          # then edit .env
+set -a; source .env; set +a
+```
+
+**Windows (PowerShell)**
+
+```powershell
+Copy-Item .env.example .env   # then edit .env
+Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object {
+  $k, $v = $_ -split '=', 2; Set-Item -Path "env:$k" -Value $v }
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SUAM_DB_URL` | `jdbc:postgresql://localhost:5432/suam_db` | JDBC URL |
+| `SUAM_DB_USER` | `suam_app` | Database login |
+| `SUAM_DB_PASSWORD` | *(required)* | Database password |
+| `SUAM_TIMEZONE` | `America/Toronto` | Business day boundaries |
+| `SUAM_CURRENCY` | `CAD` | Display currency |
+| `SUAM_BCRYPT_COST` | `12` | BCrypt work factor (10–15) |
+
+### 4. Build and run
+
+**Option A — let Maven run Tomcat (easiest)**
+
+```bash
+mvn package cargo:run
+```
+
+**Option B — your own Tomcat 10.1**
+
+```bash
+mvn package
+cp target/suam.war $CATALINA_HOME/webapps/
+$CATALINA_HOME/bin/startup.sh      # Windows: %CATALINA_HOME%\bin\startup.bat
+```
+
+Start Tomcat from the same terminal where you loaded the environment variables (or set them in `$CATALINA_HOME/bin/setenv.sh` / `setenv.bat`).
+
+### 5. First launch
+
+Open **http://localhost:8080/suam**. On the very first visit you'll be sent to **/setup** to create the administrator account. After that, `/setup` is permanently disabled and you sign in normally.
+
+### Run the tests
+
+```bash
+mvn test
+```
+
+## Documentation
+
+- [ERD and database rules](docs/ERD.md)
+- [Dashboard metric definitions](docs/METRICS.md)
+- [Security controls and priority security tests](docs/SECURITY.md)
+
+## Roadmap
+
+| | Module | Status |
+|---|---|---|
+| Week 1 | Environment, schema, security foundation, app shell, login, dashboard | ✅ Done |
+| Week 1 | Products & categories | ⏳ Next |
+| Week 2 | Inventory adjustments & history · Sales checkout & history · Customers · Suppliers | Planned |
+| Week 3 | Purchase orders & partial receiving · Reports & CSV · User management · Audit views · Tests · Screenshots | Planned |
+
+Deferred beyond the MVP: barcode scanning, PDF invoices, returns, multiple locations, payment gateway, mobile apps, multi-currency.
+
+## Author
+
+**Suhib Amro** — concept, product design and development.

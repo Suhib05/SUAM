@@ -1,0 +1,56 @@
+package com.suam.config;
+
+import java.time.ZoneId;
+
+/**
+ * Application settings, read from environment variables (or JVM system properties
+ * with the same name) so that no credentials ever live in source control.
+ *
+ * <pre>
+ *   SUAM_DB_URL       jdbc:postgresql://localhost:5432/suam_db
+ *   SUAM_DB_USER      suam_app
+ *   SUAM_DB_PASSWORD  (required, no default)
+ *   SUAM_TIMEZONE     America/Toronto
+ *   SUAM_CURRENCY     CAD
+ *   SUAM_BCRYPT_COST  12
+ * </pre>
+ */
+public final class AppConfig {
+
+    private static final AppConfig INSTANCE = new AppConfig();
+
+    private final String dbUrl;
+    private final String dbUser;
+    private final String dbPassword;
+    private final ZoneId zone;
+    private final String currency;
+    private final int bcryptCost;
+
+    private AppConfig() {
+        this.dbUrl = read("SUAM_DB_URL", "jdbc:postgresql://localhost:5432/suam_db");
+        this.dbUser = read("SUAM_DB_USER", "suam_app");
+        this.dbPassword = read("SUAM_DB_PASSWORD", null);
+        this.zone = ZoneId.of(read("SUAM_TIMEZONE", "America/Toronto"));
+        this.currency = read("SUAM_CURRENCY", "CAD");
+        this.bcryptCost = Integer.parseInt(read("SUAM_BCRYPT_COST", "12"));
+    }
+
+    public static AppConfig get() {
+        return INSTANCE;
+    }
+
+    private static String read(String key, String fallback) {
+        String value = System.getProperty(key);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(key);
+        }
+        return (value == null || value.isBlank()) ? fallback : value.trim();
+    }
+
+    public String dbUrl() { return dbUrl; }
+    public String dbUser() { return dbUser; }
+    public String dbPassword() { return dbPassword; }
+    public ZoneId zone() { return zone; }
+    public String currency() { return currency; }
+    public int bcryptCost() { return bcryptCost; }
+}

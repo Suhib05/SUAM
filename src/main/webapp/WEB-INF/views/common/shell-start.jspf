@@ -1,0 +1,91 @@
+<%-- Application shell: fixed sidebar + top bar. Pages set activeNav, pageTitle, pageSubtitle. --%>
+<c:set var="u" value="${requestScope.currentUser}"/>
+<div class="app">
+  <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="${ctx}/dashboard">
+      <ui:logo cls="brand-mark"/>
+      <span class="brand-text">
+        <span class="brand-name">SUAM</span>
+        <span class="brand-tag">Business Management Platform</span>
+      </span>
+    </a>
+
+    <nav class="nav">
+      <span class="nav-group">Workspace</span>
+      <a class="nav-link ${activeNav == 'dashboard' ? 'active' : ''}" href="${ctx}/dashboard"><ui:icon name="home"/><span>Dashboard</span></a>
+      <a class="nav-link ${activeNav == 'products' ? 'active' : ''}" href="${ctx}/products"><ui:icon name="box"/><span>Products</span></a>
+      <a class="nav-link ${activeNav == 'inventory' ? 'active' : ''}" href="${ctx}/inventory"><ui:icon name="boxes"/><span>Inventory</span></a>
+      <a class="nav-link ${activeNav == 'sales' ? 'active' : ''}" href="${ctx}/sales"><ui:icon name="cart"/><span>Sales &amp; Checkout</span></a>
+      <a class="nav-link ${activeNav == 'customers' ? 'active' : ''}" href="${ctx}/customers"><ui:icon name="users"/><span>Customers</span></a>
+      <c:if test="${u.admin}">
+        <a class="nav-link ${activeNav == 'suppliers' ? 'active' : ''}" href="${ctx}/suppliers"><ui:icon name="truck"/><span>Suppliers</span></a>
+        <a class="nav-link ${activeNav == 'purchase-orders' ? 'active' : ''}" href="${ctx}/purchase-orders"><ui:icon name="clipboard"/><span>Purchase Orders</span></a>
+      </c:if>
+      <a class="nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/reports"><ui:icon name="chart"/><span>Reports</span></a>
+
+      <c:if test="${u.admin}">
+        <span class="nav-divider" role="separator"></span>
+        <span class="nav-group">System</span>
+        <a class="nav-link ${activeNav == 'users' ? 'active' : ''}" href="${ctx}/users"><ui:icon name="user-cog"/><span>User Management</span></a>
+        <a class="nav-link ${activeNav == 'settings' ? 'active' : ''}" href="${ctx}/settings"><ui:icon name="settings"/><span>Settings</span></a>
+      </c:if>
+    </nav>
+
+    <div class="sidebar-art" aria-hidden="true">
+      <svg class="leaf" viewBox="0 0 120 160"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M60 158C58 120 52 80 30 40"/>
+        <path d="M54 118c-14-2-26-12-30-28 14 2 26 12 30 28z" fill="currentColor" fill-opacity=".35"/>
+        <path d="M50 96c10-6 22-6 32 2-10 6-22 6-32-2z" fill="currentColor" fill-opacity=".35"/>
+        <path d="M42 72c-12-4-20-14-22-28 12 4 20 14 22 28z" fill="currentColor" fill-opacity=".35"/>
+        <path d="M38 60c8-8 20-10 30-4-8 8-20 10-30 4z" fill="currentColor" fill-opacity=".35"/>
+      </g></svg>
+      <span class="wood"></span>
+    </div>
+  </aside>
+  <label for="nav-toggle" class="nav-scrim" aria-hidden="true"></label>
+
+  <div class="main">
+    <header class="topbar">
+      <label for="nav-toggle" class="icon-btn nav-open" title="Menu"><ui:icon name="menu"/></label>
+      <div class="page-heading">
+        <h1><c:out value="${pageTitle}"/></h1>
+        <p><c:out value="${pageSubtitle}"/></p>
+      </div>
+
+      <form class="search" action="${ctx}/search" method="get" role="search">
+        <ui:icon name="search"/>
+        <input type="search" name="q" placeholder="Search products, customers, orders…" aria-label="Search" maxlength="100" value="${fn:escapeXml(param.q)}">
+      </form>
+
+      <a class="icon-btn bell" href="${ctx}/inventory?filter=attention" title="Stock alerts">
+        <ui:icon name="bell"/>
+        <c:if test="${not empty view and view.attentionCount > 0}">
+          <span class="badge"><c:out value="${view.attentionCount > 99 ? '99+' : view.attentionCount}"/></span>
+        </c:if>
+      </a>
+
+      <details class="profile">
+        <summary>
+          <span class="avatar"><c:out value="${u.initials}"/></span>
+          <span class="who">
+            <span class="who-name"><c:out value="${u.fullName}"/></span>
+            <span class="who-role"><c:out value="${u.role.label}"/></span>
+          </span>
+          <ui:icon name="chevron-down" cls="chev"/>
+        </summary>
+        <div class="menu">
+          <div class="menu-head">
+            <strong><c:out value="${u.fullName}"/></strong>
+            <span><c:out value="${u.email}"/></span>
+          </div>
+          <c:if test="${u.admin}"><a href="${ctx}/settings"><ui:icon name="settings"/>Settings</a></c:if>
+          <form action="${ctx}/logout" method="post">
+            <input type="hidden" name="_csrf" value="${csrfToken}">
+            <button type="submit"><ui:icon name="logout"/>Sign out</button>
+          </form>
+        </div>
+      </details>
+    </header>
+
+    <main class="content" id="content">

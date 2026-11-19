@@ -1,0 +1,24 @@
+# Dashboard metric definitions
+
+Every number on the dashboard comes from live data (`DashboardService` → `DashboardDao`).
+Reports must use exactly the same definitions so the two never disagree.
+
+**Business day** — a calendar day in `SUAM_TIMEZONE` (default `America/Toronto`). A sale at 11:40 PM Toronto time belongs to that Toronto day, regardless of server or UTC time.
+
+**Completed sale** — `sales.status = 'COMPLETED'`. Cancelled sales are excluded from every revenue and unit figure (FR-006) but still appear in Recent Sales, marked *Cancelled*.
+
+| Card | Definition |
+|---|---|
+| **Sales Today** | Sum of `total_amount` of completed sales on the selected business day. |
+| ↳ change % | `(selected day − previous day) ÷ previous day × 100`, one decimal. Hidden when the previous day had no sales (no baseline). When the selected day is today, today is still in progress. |
+| ↳ sparkline | Daily revenue for the 7 days ending on the selected day. |
+| **Items Sold** | Sum of `sale_items.quantity` across completed sales on the selected day. Same change % and sparkline rules. |
+| **Total Products** | Count of products where `active = true`. |
+| **Low Stock Items** | Active products where `0 < stock_quantity ≤ reorder_level`. The subtitle shows out-of-stock products separately. |
+| **Recent Sales** | The 5 most recent sales (any status) created before the end of the selected day. |
+| **Low Stock Alerts** | Active products where `stock_quantity ≤ reorder_level` (includes out of stock), lowest stock first, then lowest stock-to-reorder ratio. Top 4. |
+| **Sales This Week** | Completed-sale revenue per day, Monday → Sunday of the selected day's week. Change % compares with the full previous Monday → Sunday. Days after today are drawn empty. |
+| **Inventory Summary** | Active products split into **In stock** (`stock > reorder_level`), **Low stock** (`0 < stock ≤ reorder_level`) and **Out of stock** (`stock = 0`). The three always add up to Total Products. |
+| **Notification bell** | Low stock + out of stock count. |
+
+Stock figures (Total Products, Low Stock, Inventory Summary, alerts) always show the **current** position, even when an earlier date is selected — historical stock snapshots are a future report.

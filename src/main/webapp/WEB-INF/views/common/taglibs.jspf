@@ -1,0 +1,6 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
+<fmt:setLocale value="en_CA" scope="request"/>
+<c:set var="ctx" value="${pageContext.request.contextPath}" scope="request"/>

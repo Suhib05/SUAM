@@ -1,0 +1,8 @@
+<%-- Renders a "+12.6% vs yesterday" line from ${chg} (Double or null) --%>
+<c:choose>
+  <c:when test="${chg == null}"><span class="kpi-sub">No sales the day before</span></c:when>
+  <c:otherwise>
+    <span class="change ${chg >= 0 ? 'up' : 'down'}"><ui:icon name="${chg >= 0 ? 'arrow-up' : 'arrow-down'}"/><c:out value="${chg >= 0 ? '+' : ''}"/><fmt:formatNumber value="${chg}" maxFractionDigits="1" minFractionDigits="1"/>%
+      <span class="muted">vs <c:out value="${v.today ? 'yesterday' : 'previous day'}"/></span></span>
+  </c:otherwise>
+</c:choose>
