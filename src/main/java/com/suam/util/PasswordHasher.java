@@ -37,7 +37,7 @@ public final class PasswordHasher {
         }
         try {
             return BCrypt.checkpw(plainPassword, storedHash);
-        } catch (IllegalArgumentException malformed) {
+        } catch (RuntimeException malformed) {
             return false;
         }
     }

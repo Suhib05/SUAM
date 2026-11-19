@@ -150,7 +150,7 @@ public class DashboardService {
         }
         double rawStep = max / 4;
         double magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-        double[] multipliers = {1, 2, 2.5, 5, 10};
+        double[] multipliers = {1, 2, 2.5, 3, 4, 5, 10};
         for (double m : multipliers) {
             double step = m * magnitude;
             if (step >= rawStep) {
