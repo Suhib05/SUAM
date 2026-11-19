@@ -16,7 +16,7 @@ Reports must use exactly the same definitions so the two never disagree.
 | **Total Products** | Count of products where `active = true`. |
 | **Low Stock Items** | Active products where `0 < stock_quantity ≤ reorder_level`. The subtitle shows out-of-stock products separately. |
 | **Recent Sales** | The 5 most recent sales (any status) created before the end of the selected day. |
-| **Low Stock Alerts** | Active products where `stock_quantity ≤ reorder_level` (includes out of stock), lowest stock first, then lowest stock-to-reorder ratio. Top 4. |
+| **Low Stock Alerts** | Active products where `stock_quantity ≤ reorder_level`. Products that still have stock are listed first (lowest first), then out-of-stock ones. Top 4, plus a link showing how many are out of stock. |
 | **Sales This Week** | Completed-sale revenue per day, Monday → Sunday of the selected day's week. Change % compares with the full previous Monday → Sunday. Days after today are drawn empty. |
 | **Inventory Summary** | Active products split into **In stock** (`stock > reorder_level`), **Low stock** (`0 < stock ≤ reorder_level`) and **Out of stock** (`stock = 0`). The three always add up to Total Products. |
 | **Notification bell** | Low stock + out of stock count. |
