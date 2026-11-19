@@ -32,8 +32,18 @@ public class RecentSale {
     public String getStatus() { return status; }
     public boolean isCancelled() { return "CANCELLED".equals(status); }
 
-    /** java.util.Date for JSTL fmt:formatDate. */
-    public java.util.Date getCreatedAtDate() {
-        return java.sql.Timestamp.valueOf(createdAt);
+    private static final java.time.format.DateTimeFormatter TIME =
+            java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US);
+    private static final java.time.format.DateTimeFormatter DAY_TIME =
+            java.time.format.DateTimeFormatter.ofPattern("MMM d, h:mm a", java.util.Locale.US);
+
+    /** "4:52 PM" */
+    public String getTimeLabel() {
+        return createdAt.format(TIME);
+    }
+
+    /** "Nov 16, 4:52 PM" */
+    public String getDayTimeLabel() {
+        return createdAt.format(DAY_TIME);
     }
 }

@@ -118,8 +118,8 @@
                     <td class="num"><fmt:formatNumber value="${s.total}" type="currency" currencyCode="${currency}"/></td>
                     <td class="num nowrap">
                       <c:choose>
-                        <c:when test="${s.createdAt.toLocalDate() == v.date}"><fmt:formatDate value="${s.createdAtDate}" pattern="h:mm a"/></c:when>
-                        <c:otherwise><fmt:formatDate value="${s.createdAtDate}" pattern="MMM d, h:mm a"/></c:otherwise>
+                        <c:when test="${s.createdAt.toLocalDate() == v.date}"><c:out value="${s.timeLabel}"/></c:when>
+                        <c:otherwise><c:out value="${s.dayTimeLabel}"/></c:otherwise>
                       </c:choose>
                     </td>
                   </tr>
