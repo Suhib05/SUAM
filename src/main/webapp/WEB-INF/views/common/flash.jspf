@@ -1,0 +1,1 @@
+<c:if test="${not empty flash}"><div class="flash flash-${flashKind == 'error' ? 'error' : 'success'} flash-page js-flash" role="${flashKind == 'error' ? 'alert' : 'status'}"><ui:icon name="${flashKind == 'error' ? 'alert' : 'check'}"/><c:out value="${flash}"/></div></c:if>

@@ -125,6 +125,28 @@ public class DashboardDao {
     }
 
     /**
+     * A short fingerprint that changes whenever anything the dashboard shows changes:
+     * a new or cancelled sale, any stock movement, or a product edit.
+     * The live dashboard compares it to decide whether to refresh.
+     */
+    public String dataVersion() {
+        String sql = """
+                SELECT COALESCE((SELECT MAX(id) FROM sales), 0) || '.'
+                    || COALESCE((SELECT MAX(id) FROM inventory_transactions), 0) || '.'
+                    || COALESCE((SELECT FLOOR(EXTRACT(EPOCH FROM MAX(updated_at)))::bigint FROM products), 0) || '.'
+                    || (SELECT COUNT(*) FROM sales WHERE status = 'CANCELLED')
+                """;
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getString(1);
+        } catch (SQLException e) {
+            throw new DataAccessException("dataVersion failed", e);
+        }
+    }
+
+    /**
      * Active products at or below their reorder level (FR-007). Products that still have
      * some stock come first (lowest first) so the card shows what to reorder before it
      * runs out; out-of-stock products follow and are also counted separately on the card.

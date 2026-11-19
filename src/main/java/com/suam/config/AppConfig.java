@@ -13,6 +13,12 @@ import java.time.ZoneId;
  *   SUAM_TIMEZONE     America/Toronto
  *   SUAM_CURRENCY     CAD
  *   SUAM_BCRYPT_COST  12
+ *   SUAM_BASE_URL     http://localhost:8080/suam   (used in emailed links — never taken from the request)
+ *   SUAM_SMTP_HOST    smtp.gmail.com               (optional; without it emails print to the console)
+ *   SUAM_SMTP_PORT    587
+ *   SUAM_SMTP_USER    you@gmail.com
+ *   SUAM_SMTP_PASSWORD  (app password)
+ *   SUAM_MAIL_FROM    SUAM &lt;you@gmail.com&gt;
  * </pre>
  */
 public final class AppConfig {
@@ -25,6 +31,12 @@ public final class AppConfig {
     private final ZoneId zone;
     private final String currency;
     private final int bcryptCost;
+    private final String baseUrl;
+    private final String smtpHost;
+    private final int smtpPort;
+    private final String smtpUser;
+    private final String smtpPassword;
+    private final String mailFrom;
 
     private AppConfig() {
         this.dbUrl = read("SUAM_DB_URL", "jdbc:postgresql://localhost:5432/suam_db");
@@ -33,6 +45,13 @@ public final class AppConfig {
         this.zone = ZoneId.of(read("SUAM_TIMEZONE", "America/Toronto"));
         this.currency = read("SUAM_CURRENCY", "CAD");
         this.bcryptCost = Integer.parseInt(read("SUAM_BCRYPT_COST", "12"));
+        String url = read("SUAM_BASE_URL", "http://localhost:8080/suam");
+        this.baseUrl = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+        this.smtpHost = read("SUAM_SMTP_HOST", null);
+        this.smtpPort = Integer.parseInt(read("SUAM_SMTP_PORT", "587"));
+        this.smtpUser = read("SUAM_SMTP_USER", null);
+        this.smtpPassword = read("SUAM_SMTP_PASSWORD", null);
+        this.mailFrom = read("SUAM_MAIL_FROM", smtpUser == null ? "SUAM <no-reply@suam.local>" : smtpUser);
     }
 
     public static AppConfig get() {
@@ -53,4 +72,11 @@ public final class AppConfig {
     public ZoneId zone() { return zone; }
     public String currency() { return currency; }
     public int bcryptCost() { return bcryptCost; }
+    public String baseUrl() { return baseUrl; }
+    public String smtpHost() { return smtpHost; }
+    public int smtpPort() { return smtpPort; }
+    public String smtpUser() { return smtpUser; }
+    public String smtpPassword() { return smtpPassword; }
+    public String mailFrom() { return mailFrom; }
+    public boolean mailConfigured() { return smtpHost != null; }
 }

@@ -1,5 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
+<c:set var="brandTitle" value="Run your store with calm, clear control."/>
+<c:set var="brandText" value="Products, inventory, sales, customers and suppliers — one place, always in sync."/>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,15 +10,7 @@
 </head>
 <body class="auth-page">
   <main class="auth">
-    <section class="auth-brand" aria-hidden="true">
-      <div class="auth-brand-inner">
-        <span class="auth-logo"><ui:logo cls="brand-mark"/><span>SUAM</span></span>
-        <h2>Run your store with calm, clear control.</h2>
-        <p>Products, inventory, sales, customers and suppliers — one place, always in sync.</p>
-      </div>
-      <span class="wood"></span>
-    </section>
-
+    <%@ include file="/WEB-INF/views/auth/brand-panel.jspf" %>
     <section class="auth-panel">
       <div class="auth-card">
         <h1>Welcome back</h1>
@@ -33,12 +27,14 @@
                    value="<c:out value='${email}'/>">
           </label>
           <label class="field">
-            <span>Password</span>
+            <span class="field-row">Password <a class="link small" href="${ctx}/forgot-password">Forgot password?</a></span>
             <input type="password" name="password" required maxlength="128" autocomplete="current-password">
           </label>
           <button type="submit" class="btn btn-primary btn-block">Sign in</button>
         </form>
-        <p class="auth-foot muted small">Forgot your password? Ask an administrator to reset it.</p>
+        <div class="auth-divider"><span>New to this store?</span></div>
+        <a class="btn btn-block" href="${ctx}/register"><ui:icon name="user-plus"/>Create an account</a>
+        <p class="auth-foot muted small">New accounts are activated by an administrator.</p>
       </div>
     </section>
   </main>

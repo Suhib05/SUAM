@@ -15,15 +15,12 @@ import java.util.Map;
  * the authentication filter). Each module replaces its mapping here as it ships.
  */
 @WebServlet(urlPatterns = {
-        "/products", "/products/*",
         "/inventory", "/inventory/*",
         "/sales", "/sales/*",
         "/customers", "/customers/*",
         "/suppliers", "/suppliers/*",
         "/purchase-orders", "/purchase-orders/*",
         "/reports", "/reports/*",
-        "/users", "/users/*",
-        "/settings", "/settings/*",
         "/search"
 })
 public class ModuleServlet extends BaseServlet {
@@ -32,11 +29,6 @@ public class ModuleServlet extends BaseServlet {
     }
 
     private static final Map<String, Module> MODULES = Map.of(
-            "/products", new Module("products", "Products", "Catalog & categories", "Week 1",
-                    List.of("Searchable product list with pagination",
-                            "Create / edit / deactivate products (Admin)",
-                            "Category management with unique names",
-                            "Filter by name, SKU, category and stock status")),
             "/inventory", new Module("inventory", "Inventory", "Stock levels & movements", "Week 2",
                     List.of("Current stock with low-stock filter",
                             "Stock adjustments with reason (Admin) — never below zero",
@@ -58,18 +50,20 @@ public class ModuleServlet extends BaseServlet {
             "/reports", new Module("reports", "Reports", "Sales & inventory reports", "Week 3",
                     List.of("Sales by date range, revenue, count and best sellers",
                             "Inventory status report", "CSV export with the selected filters")),
-            "/users", new Module("users", "User Management", "Accounts & roles", "Week 3",
-                    List.of("Create, update and deactivate users", "Assign Admin / Staff roles",
-                            "Password change logs out every other session")),
-            "/settings", new Module("settings", "Settings", "Profile & application", "Week 3",
-                    List.of("Profile and password", "Business details and currency")),
-            "/search", new Module("", "Search", "Products, customers, orders", "Week 1",
-                    List.of("Global search across products, customers and sales"))
+            "/search", new Module("", "Search", "Products, customers, orders", "Week 3",
+                    List.of("Search across customers and sales"))
     );
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         String path = req.getServletPath();
+        if (path.equals("/search")) {
+            // Until global search exists, search the catalogue.
+            String q = req.getParameter("q");
+            redirect(req, res, "/products" + (q == null || q.isBlank() ? ""
+                    : "?q=" + java.net.URLEncoder.encode(q.strip(), java.nio.charset.StandardCharsets.UTF_8)));
+            return;
+        }
         Module m = MODULES.get(path);
         if (m == null) {
             res.sendError(HttpServletResponse.SC_NOT_FOUND);

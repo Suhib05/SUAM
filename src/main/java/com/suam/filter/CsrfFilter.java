@@ -42,7 +42,7 @@ public class CsrfFilter extends HttpFilter {
                 SessionUser u = session == null ? null : (SessionUser) session.getAttribute(SessionUser.SESSION_KEY);
                 Services.audit().log(u == null ? null : u.getId(), "CSRF_REJECTED", "ROUTE", null,
                         req.getMethod() + " " + path, req.getRemoteAddr());
-                if (path.equals("/login") || path.equals("/setup")) {
+                if (path.equals("/login") || path.equals("/setup") || path.equals("/register") || path.equals("/forgot-password")) {
                     // Usually just an expired pre-login session: send them back to a fresh form.
                     res.sendRedirect(req.getContextPath() + path + "?expired");
                 } else {

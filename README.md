@@ -13,13 +13,17 @@
 
 SUAM is a web-based business management platform for small and medium-sized retail businesses, starting with clothing stores. It keeps the catalogue, stock, sales and suppliers in one place, with transaction-safe inventory and a security-first foundation.
 
-> **Status — Week 1 foundation.** Secure login, first-run admin setup, the application shell and the live operations dashboard are done. Products & categories are next. See the [roadmap](#roadmap).
+> **Status — in active development.** Accounts, products & categories, user management, settings and the live dashboard are done. Inventory, checkout and customers are next. See the [roadmap](#roadmap).
 
 ## Features
 
 **Working now**
 
-- Operations dashboard matching the approved design: KPI cards with sparklines, recent sales, low-stock alerts, weekly sales chart, inventory donut, quick actions, date selector — all calculated from live data ([metric definitions](docs/METRICS.md))
+- **Live operations dashboard** — KPI cards with sparklines, recent sales, low-stock alerts, weekly sales chart, inventory donut, quick actions and a date selector, all calculated from live data. It refreshes itself every few seconds and pops up a notification for each new sale or low-stock product ([metric definitions](docs/METRICS.md))
+- **Products & categories** — search, filters, sorting, pagination, create / edit / deactivate, product detail with stock history
+- **Accounts** — "Create an account" requests that an Admin approves (choosing Admin or Staff), "Forgot password" with single-use, 30-minute email links, invitations where the new user sets their own password
+- **User Management** — approve/reject requests, change roles, deactivate (signs the person out everywhere), send reset links, per-user activity timeline
+- **Settings** — your profile and sign-in details, password change, business details used on receipts
 - Email/password login with BCrypt, rate limiting, session-fixation protection and 20-minute idle timeout
 - First-run setup page that creates the first administrator (no default passwords ever ship)
 - Admin / Staff roles enforced on the server for every route
@@ -89,6 +93,7 @@ psql -U postgres -d suam_db -f database/01_schema.sql
 psql -U postgres -d suam_db -f database/02_grants.sql
 psql -U postgres -d suam_db -f database/03_sample_data.sql      # optional demo data
 psql -U postgres -d suam_db -f database/04_consistency_checks.sql
+psql -U postgres -d suam_db -f database/05_accounts.sql         # account requests, password resets, business settings
 ```
 
 > On Windows, if `psql` isn't found, use the full path, e.g. `"C:\Program Files\PostgreSQL\16\bin\psql.exe"`.
@@ -120,6 +125,11 @@ Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object {
 | `SUAM_TIMEZONE` | `America/Toronto` | Business day boundaries |
 | `SUAM_CURRENCY` | `CAD` | Display currency |
 | `SUAM_BCRYPT_COST` | `12` | BCrypt work factor (10–15) |
+| `SUAM_BASE_URL` | `http://localhost:8080/suam` | Used to build links in emails (never taken from the request) |
+| `SUAM_SMTP_HOST` | *(unset)* | e.g. `smtp.gmail.com`. **Unset = development mode:** emails are printed in the terminal instead of sent |
+| `SUAM_SMTP_PORT` | `587` | STARTTLS port |
+| `SUAM_SMTP_USER` / `SUAM_SMTP_PASSWORD` | *(unset)* | SMTP login. For Gmail, use an [App Password](https://support.google.com/accounts/answer/185833), not your normal password |
+| `SUAM_MAIL_FROM` | SMTP user | Sender shown on emails |
 
 ### 4. Build and run
 
@@ -160,9 +170,9 @@ mvn test
 | | Module | Status |
 |---|---|---|
 | Week 1 | Environment, schema, security foundation, app shell, login, dashboard | ✅ Done |
-| Week 1 | Products & categories | ⏳ Next |
-| Week 2 | Inventory adjustments & history · Sales checkout & history · Customers · Suppliers | Planned |
-| Week 3 | Purchase orders & partial receiving · Reports & CSV · User management · Audit views · Tests · Screenshots | Planned |
+| Week 1 | Products & categories · Accounts (request access, forgot password) · User management · Settings · Live dashboard | ✅ Done |
+| Week 2 | Inventory adjustments & history · Sales checkout, history & printable receipts · Customers | ⏳ Next |
+| Week 3 | Suppliers · Purchase orders & partial receiving · Reports & CSV · Audit log viewer · Docker · CI | Planned |
 
 Deferred beyond the MVP: barcode scanning, PDF invoices, returns, multiple locations, payment gateway, mobile apps, multi-currency.
 

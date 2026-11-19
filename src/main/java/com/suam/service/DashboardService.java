@@ -62,6 +62,7 @@ public class DashboardService {
         Function<LocalDate, DailyTotal> day = d -> days.getOrDefault(d, DailyTotal.ZERO);
 
         DashboardView v = new DashboardView();
+        v.setVersion(dao.dataVersion());
         v.setDate(date);
         v.setToday(date.equals(today));
         v.setMaxDate(today);

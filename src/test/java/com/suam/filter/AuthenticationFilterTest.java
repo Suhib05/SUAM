@@ -23,6 +23,7 @@ class AuthenticationFilterTest {
         assertTrue(AuthenticationFilter.isAllowed("/sales/new", Role.STAFF));
         assertTrue(AuthenticationFilter.isAllowed("/inventory", Role.STAFF));
         assertTrue(AuthenticationFilter.isAllowed("/usersettings", Role.STAFF), "prefix match is per path segment");
+        assertTrue(AuthenticationFilter.isAllowed("/settings", Role.STAFF), "everyone manages their own profile");
     }
 
     @Test

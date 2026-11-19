@@ -37,6 +37,38 @@ public class AuditLogDao {
         }
     }
 
+    /** Most recent entries, optionally for one user. */
+    public java.util.List<com.suam.dto.AuditEntry> recent(Long userId, java.time.ZoneId zone, int limit) {
+        String sql = "SELECT a.id, (a.created_at AT TIME ZONE ?) AS local_time, a.user_id, u.full_name, a.action, "
+                + "a.entity_type, a.entity_id, a.details, a.ip_address "
+                + "FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id "
+                + (userId == null ? "" : "WHERE a.user_id = ? ")
+                + "ORDER BY a.created_at DESC, a.id DESC LIMIT ?";
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            int i = 1;
+            ps.setString(i++, zone.getId());
+            if (userId != null) ps.setLong(i++, userId);
+            ps.setInt(i, limit);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                java.util.List<com.suam.dto.AuditEntry> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    long uid = rs.getLong("user_id");
+                    Long userIdOrNull = rs.wasNull() ? null : uid;
+                    long eid = rs.getLong("entity_id");
+                    Long entityIdOrNull = rs.wasNull() ? null : eid;
+                    out.add(new com.suam.dto.AuditEntry(rs.getLong("id"),
+                            rs.getTimestamp("local_time").toLocalDateTime(), userIdOrNull,
+                            rs.getString("full_name"), rs.getString("action"), rs.getString("entity_type"),
+                            entityIdOrNull, rs.getString("details"), rs.getString("ip_address")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            throw new com.suam.exception.DataAccessException("recent audit failed", e);
+        }
+    }
+
     private static String truncate(String s, int max) {
         return s == null || s.length() <= max ? s : s.substring(0, max);
     }

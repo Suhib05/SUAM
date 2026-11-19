@@ -19,7 +19,10 @@ public class AuthService {
     public static final String LOCKED_MESSAGE =
             "Too many failed sign-in attempts. Please wait 15 minutes and try again.";
 
-    public enum Outcome { SUCCESS, INVALID, LOCKED }
+    public static final String PENDING_MESSAGE =
+            "Your account request is waiting for an administrator to approve it.";
+
+    public enum Outcome { SUCCESS, INVALID, LOCKED, PENDING }
 
     public record LoginResult(Outcome outcome, SessionUser user) {
         static LoginResult invalid() { return new LoginResult(Outcome.INVALID, null); }
@@ -56,6 +59,10 @@ public class AuthService {
 
         User user = found.get();
         boolean passwordOk = hasher.matches(password, user.getPasswordHash());
+        if (passwordOk && user.isPending()) {
+            // Only revealed to someone who knows the password, so it leaks nothing.
+            return new LoginResult(Outcome.PENDING, null);
+        }
         if (!passwordOk || !user.isActive()) {
             limiter.recordFailure(email, ip);
             audit.log(user.getId(), "LOGIN_FAILED", "USER", user.getId(),

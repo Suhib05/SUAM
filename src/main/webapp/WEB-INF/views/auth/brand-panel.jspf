@@ -1,0 +1,14 @@
+<%-- Left brand panel shared by all signed-out pages. Set ${brandTitle} and ${brandText} before including. --%>
+<section class="auth-brand" aria-hidden="true">
+  <div class="auth-brand-inner">
+    <span class="auth-logo"><ui:logo cls="brand-mark"/><span>SUAM</span></span>
+    <h2><c:out value="${brandTitle}"/></h2>
+    <p><c:out value="${brandText}"/></p>
+    <ul class="auth-points">
+      <li><ui:icon name="activity"/>Live dashboard that updates as you sell</li>
+      <li><ui:icon name="boxes"/>Stock that can never go negative</li>
+      <li><ui:icon name="shield"/>Role-based access and a full audit trail</li>
+    </ul>
+  </div>
+  <span class="wood"></span>
+</section>

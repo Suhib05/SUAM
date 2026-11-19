@@ -31,6 +31,19 @@
 <c:when test="${name == 'logout'}"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></c:when>
 <c:when test="${name == 'menu'}"><path d="M3 6h18M3 12h18M3 18h18"/></c:when>
 <c:when test="${name == 'tools'}"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3"/><path d="M9 9 3 3"/><path d="m5 3-2 2"/></c:when>
+<c:when test="${name == 'edit'}"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></c:when>
+<c:when test="${name == 'arrow-left'}"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></c:when>
+<c:when test="${name == 'check'}"><path d="M20 6 9 17l-5-5"/></c:when>
+<c:when test="${name == 'mail'}"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></c:when>
+<c:when test="${name == 'lock'}"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></c:when>
+<c:when test="${name == 'shield'}"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></c:when>
+<c:when test="${name == 'user-plus'}"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><path d="M19 8v6M16 11h6"/></c:when>
+<c:when test="${name == 'key'}"><circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9M16 7l2.5 2.5M18.5 4.5 21 7"/></c:when>
+<c:when test="${name == 'x'}"><path d="M6 6l12 12M18 6 6 18"/></c:when>
+<c:when test="${name == 'clock'}"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></c:when>
+<c:when test="${name == 'building'}"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></c:when>
+<c:when test="${name == 'printer'}"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></c:when>
+<c:when test="${name == 'activity'}"><path d="M3 12h4l3-8 4 16 3-8h4"/></c:when>
 <c:otherwise><circle cx="12" cy="12" r="9"/></c:otherwise>
 </c:choose>
 </svg>

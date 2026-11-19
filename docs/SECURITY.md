@@ -22,6 +22,11 @@
 | Secrets | DB credentials from environment variables only; `.env` git-ignored. | `config/AppConfig` |
 | Least-privilege DB | App connects as `suam_app` (no DDL). History tables are `SELECT, INSERT` only. | `database/02_grants.sql` |
 | Audit trail | Login success/failure/blocked, logout, setup, access denied, CSRF rejection. Append-only table enforced by trigger. Emails masked in failure rows; never logs passwords, hashes, session ids or tokens. | `dao/AuditLogDao` |
+| Account requests | Public sign-up creates an inactive, *pending* account; only an Admin can approve it and choose the role. The response never reveals whether an email is already registered. 5 requests / 15 min per IP. | `service/AccountService` |
+| Password reset | 256-bit random token, only its SHA-256 stored, single use (atomic `UPDATE … RETURNING`), 30-minute expiry, earlier links voided when a new one is issued. Same response whether or not the email exists; mail sent on a background thread so timing doesn't leak either. Links are built from `SUAM_BASE_URL`, never the request's Host header. Completing a reset signs out every session. | `AccountService`, `dao/PasswordResetDao`, `util/Tokens` |
+| Invitations | Admins never choose or see a user's password: new accounts get a random one plus a set-password link. | `service/UserAdminService` |
+| Admin safety | Can't deactivate yourself; can't remove or demote the last active Admin. | `UserAdminService` |
+| Live dashboard | Polls only while the tab is visible and the person has interacted in the last 20 minutes, so polling never keeps an abandoned session alive. Toast text is inserted with `textContent` (no HTML). | `assets/js/suam.js` |
 | First admin | No default password ships. `/setup` exists only while there is no active admin, and an advisory lock prevents two setups racing. | `controller/SetupServlet`, `UserDao.insertInitialAdmin` |
 
 ## Five priority security tests

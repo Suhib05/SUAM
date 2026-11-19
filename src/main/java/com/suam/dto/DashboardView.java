@@ -11,6 +11,7 @@ import java.util.List;
 public class DashboardView {
 
     // --- context
+    private String version;
     private LocalDate date;
     private boolean today;
     private LocalDate maxDate;
@@ -38,6 +39,8 @@ public class DashboardView {
     private BigDecimal weekTotal;
     private Double weekChangePct;
 
+    public String getVersion() { return version; }
+    public void setVersion(String version) { this.version = version; }
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }
     public boolean isToday() { return today; }

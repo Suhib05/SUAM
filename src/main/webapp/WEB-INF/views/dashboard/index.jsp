@@ -9,6 +9,7 @@
 </head>
 <body>
 <%@ include file="/WEB-INF/views/common/shell-start.jspf" %>
+<div id="live-root" class="live-root" data-live="${v.today}" data-version="${fn:escapeXml(v.version)}">
 
   <%-- Greeting row --%>
   <section class="greeting">
@@ -21,6 +22,8 @@
         </c:choose>
       </p>
     </div>
+    <div class="greeting-tools">
+    <c:if test="${v.today}"><span class="live-pill" data-state="on" title="Updates automatically every few seconds"><i></i>Live</span></c:if>
     <form class="date-picker" method="get" action="${ctx}/dashboard">
       <ui:icon name="calendar"/>
       <span class="date-label">
@@ -31,6 +34,7 @@
       <input type="date" name="date" value="${v.date}" max="${v.maxDate}" aria-label="Choose dashboard date" class="js-autosubmit">
       <noscript><button type="submit" class="btn btn-small">Go</button></noscript>
     </form>
+    </div>
   </section>
 
   <%-- KPI row --%>
@@ -78,7 +82,7 @@
       </span>
     </a>
 
-    <a class="kpi kpi-alert" href="${ctx}/inventory?filter=low">
+    <a class="kpi kpi-alert" href="${ctx}/products?status=low">
       <span class="kpi-icon"><ui:icon name="layers"/></span>
       <span class="kpi-body">
         <span class="kpi-label">Low Stock Items</span>
@@ -112,7 +116,9 @@
               </thead>
               <tbody>
                 <c:forEach var="s" items="${v.recentSales}">
-                  <tr class="js-row-link ${s.cancelled ? 'is-cancelled' : ''}" data-href="${ctx}/sales/${s.id}">
+                  <tr class="js-row-link ${s.cancelled ? 'is-cancelled' : ''}" data-href="${ctx}/sales/${s.id}"
+                      data-sale-id="${s.id}" data-sale-number="${s.saleNumber}"
+                      data-sale-summary="<fmt:formatNumber value='${s.total}' type='currency' currencyCode='${currency}'/> · ${s.itemCount} item${s.itemCount == 1 ? '' : 's'} · ${s.walkIn ? 'Walk-in' : fn:escapeXml(s.customerName)}">
                     <td><a class="pill" href="${ctx}/sales/${s.id}"><c:out value="${s.saleNumber}"/></a>
                       <c:if test="${s.cancelled}"><span class="tag tag-muted">Cancelled</span></c:if></td>
                     <td><span class="person"><ui:icon name="user"/>
@@ -140,7 +146,7 @@
     <article class="card">
       <header class="card-head">
         <h3 class="danger-title"><ui:icon name="alert"/>Low Stock Alerts</h3>
-        <a class="link" href="${ctx}/inventory?filter=low">View All <ui:icon name="arrow-right"/></a>
+        <a class="link" href="${ctx}/products?status=attention">View All <ui:icon name="arrow-right"/></a>
       </header>
       <c:choose>
         <c:when test="${empty v.lowStockAlerts}">
@@ -149,7 +155,7 @@
         <c:otherwise>
           <ul class="alerts">
             <c:forEach var="p" items="${v.lowStockAlerts}">
-              <li>
+              <li data-low-id="${p.productId}-${p.quantity}" data-low-summary="${fn:escapeXml(p.name)} — ${p.outOfStock ? 'out of stock' : p.quantity += ' left'}">
                 <a href="${ctx}/products/${p.productId}">
                   <span class="thumb"><ui:garment category="${p.category}" colour="${p.colour}"/></span>
                   <span class="alert-text">
@@ -167,7 +173,7 @@
             </c:forEach>
           </ul>
           <c:if test="${v.outOfStockCount > 0}">
-            <a class="alerts-foot" href="${ctx}/inventory?filter=out">
+            <a class="alerts-foot" href="${ctx}/products?status=out">
               <c:out value="${v.outOfStockCount}"/> product<c:if test="${v.outOfStockCount != 1}">s</c:if> out of stock <ui:icon name="arrow-right"/>
             </a>
           </c:if>
@@ -231,9 +237,9 @@
           <text x="21" y="26.5" class="donut-cap">Products</text>
         </svg>
         <ul class="legend">
-          <li><a href="${ctx}/inventory?filter=in"><span class="dot dot-in"></span>In Stock<b><c:out value="${v.inStockCount}"/></b><em>(<fmt:formatNumber value="${v.inStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
-          <li><a href="${ctx}/inventory?filter=low"><span class="dot dot-low"></span>Low Stock<b><c:out value="${v.lowStockCount}"/></b><em>(<fmt:formatNumber value="${v.lowStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
-          <li><a href="${ctx}/inventory?filter=out"><span class="dot dot-out"></span>Out of Stock<b><c:out value="${v.outOfStockCount}"/></b><em>(<fmt:formatNumber value="${v.outOfStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
+          <li><a href="${ctx}/products?status=in"><span class="dot dot-in"></span>In Stock<b><c:out value="${v.inStockCount}"/></b><em>(<fmt:formatNumber value="${v.inStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
+          <li><a href="${ctx}/products?status=low"><span class="dot dot-low"></span>Low Stock<b><c:out value="${v.lowStockCount}"/></b><em>(<fmt:formatNumber value="${v.lowStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
+          <li><a href="${ctx}/products?status=out"><span class="dot dot-out"></span>Out of Stock<b><c:out value="${v.outOfStockCount}"/></b><em>(<fmt:formatNumber value="${v.outOfStockPct}" maxFractionDigits="1" minFractionDigits="1"/>%)</em></a></li>
         </ul>
       </div>
     </article>
@@ -258,6 +264,7 @@
     </article>
   </section>
 
+</div>
 <%@ include file="/WEB-INF/views/common/shell-end.jspf" %>
 </body>
 </html>

@@ -24,12 +24,13 @@
       </c:if>
       <a class="nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/reports"><ui:icon name="chart"/><span>Reports</span></a>
 
+      <span class="nav-divider" role="separator"></span>
+      <span class="nav-group">System</span>
       <c:if test="${u.admin}">
-        <span class="nav-divider" role="separator"></span>
-        <span class="nav-group">System</span>
-        <a class="nav-link ${activeNav == 'users' ? 'active' : ''}" href="${ctx}/users"><ui:icon name="user-cog"/><span>User Management</span></a>
-        <a class="nav-link ${activeNav == 'settings' ? 'active' : ''}" href="${ctx}/settings"><ui:icon name="settings"/><span>Settings</span></a>
+        <a class="nav-link ${activeNav == 'users' ? 'active' : ''}" href="${ctx}/users${shellPending > 0 ? '?status=pending' : ''}"><ui:icon name="user-cog"/><span>User Management</span>
+          <c:if test="${shellPending > 0}"><span class="nav-badge" title="Access requests waiting"><c:out value="${shellPending}"/></span></c:if></a>
       </c:if>
+      <a class="nav-link ${activeNav == 'settings' ? 'active' : ''}" href="${ctx}/settings"><ui:icon name="settings"/><span>Settings</span></a>
     </nav>
 
     <div class="sidebar-art" aria-hidden="true">
@@ -58,10 +59,10 @@
         <input type="search" name="q" placeholder="Search products, customers, orders…" aria-label="Search" maxlength="100" value="${fn:escapeXml(param.q)}">
       </form>
 
-      <a class="icon-btn bell" href="${ctx}/inventory?filter=attention" title="Stock alerts">
+      <a class="icon-btn bell" href="${ctx}/products?status=attention" title="Stock alerts">
         <ui:icon name="bell"/>
-        <c:if test="${not empty view and view.attentionCount > 0}">
-          <span class="badge"><c:out value="${view.attentionCount > 99 ? '99+' : view.attentionCount}"/></span>
+        <c:if test="${shellAttention > 0}">
+          <span class="badge js-bell-count"><c:out value="${shellAttention > 99 ? '99+' : shellAttention}"/></span>
         </c:if>
       </a>
 
@@ -79,7 +80,7 @@
             <strong><c:out value="${u.fullName}"/></strong>
             <span><c:out value="${u.email}"/></span>
           </div>
-          <c:if test="${u.admin}"><a href="${ctx}/settings"><ui:icon name="settings"/>Settings</a></c:if>
+          <a href="${ctx}/settings"><ui:icon name="settings"/>Settings</a>
           <form action="${ctx}/logout" method="post">
             <input type="hidden" name="_csrf" value="${csrfToken}">
             <button type="submit"><ui:icon name="logout"/>Sign out</button>

@@ -34,6 +34,8 @@ public class LoginServlet extends BaseServlet {
             req.setAttribute("info", "You have been signed out.");
         } else if (req.getParameter("setupDone") != null) {
             req.setAttribute("info", "Administrator account created. Sign in to continue.");
+        } else if (req.getParameter("passwordReset") != null) {
+            req.setAttribute("info", "Your password was changed. Sign in with your new password.");
         }
         render(req, res, "auth/login");
     }
@@ -52,6 +54,12 @@ public class LoginServlet extends BaseServlet {
                 session.setAttribute(SessionUser.SESSION_KEY, result.user());
                 CsrfTokens.rotate(session);
                 redirect(req, res, "/dashboard");
+            }
+            case PENDING -> {
+                res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                req.setAttribute("info", AuthService.PENDING_MESSAGE);
+                req.setAttribute("email", email);
+                render(req, res, "auth/login");
             }
             case LOCKED -> {
                 res.setStatus(429);

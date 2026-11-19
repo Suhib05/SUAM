@@ -1,6 +1,7 @@
 package com.suam.filter;
 
 import com.suam.config.Services;
+import com.suam.dao.ShellDao;
 import com.suam.dto.SessionUser;
 import com.suam.model.Role;
 import jakarta.servlet.FilterChain;
@@ -29,13 +30,13 @@ import java.util.Set;
 @WebFilter(filterName = "authentication")
 public class AuthenticationFilter extends HttpFilter {
 
-    private static final Set<String> PUBLIC_PATHS = Set.of("/login", "/setup", "/favicon.ico");
+    private static final Set<String> PUBLIC_PATHS = Set.of("/login", "/setup", "/register", "/forgot-password",
+            "/reset-password", "/favicon.ico");
     private static final String PUBLIC_PREFIX = "/assets/";
 
     /** Route prefix → roles allowed. Paths not listed are open to any signed-in user. */
     private static final Map<String, Set<Role>> ROLE_RULES = Map.of(
             "/users", Set.of(Role.ADMIN),
-            "/settings", Set.of(Role.ADMIN),
             "/suppliers", Set.of(Role.ADMIN),
             "/purchase-orders", Set.of(Role.ADMIN),
             "/inventory/adjust", Set.of(Role.ADMIN),
@@ -73,6 +74,11 @@ public class AuthenticationFilter extends HttpFilter {
         }
 
         req.setAttribute("currentUser", user);
+        // Numbers the shell shows on every page (bell + pending requests). One cheap query.
+        ShellDao.Counts counts = Services.shell().counts();
+        req.setAttribute("shellAttention", counts.attention());
+        req.setAttribute("zoneId", com.suam.config.AppConfig.get().zone().getId());
+        req.setAttribute("shellPending", user.isAdmin() ? counts.pendingUsers() : 0L);
         chain.doFilter(req, res);
     }
 

@@ -25,6 +25,7 @@ public class AppLifecycleListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        com.suam.util.Mailer.shutdown();
         Database.stop();
         LOG.log(Level.INFO, "SUAM stopped");
     }
