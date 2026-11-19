@@ -28,6 +28,7 @@ public final class Database {
         HikariConfig hc = new HikariConfig();
         hc.setPoolName("suam-pool");
         hc.setJdbcUrl(config.dbUrl());
+        hc.setDriverClassName("org.postgresql.Driver");   // Tomcat webapp classloader: don't rely on DriverManager lookup
         hc.setUsername(config.dbUser());
         hc.setPassword(config.dbPassword());
         hc.setMaximumPoolSize(10);
