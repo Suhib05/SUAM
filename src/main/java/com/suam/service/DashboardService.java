@@ -160,23 +160,43 @@ public class DashboardService {
         return (int) Math.round(10 * magnitude * 4);
     }
 
-    /** SVG polyline points in a 100×32 viewBox; empty string when there is nothing to draw. */
+    /**
+     * Smooth SVG path ("M … C …") through the values in a 100×32 viewBox, using a
+     * Catmull-Rom → Bézier conversion. Empty string when there is nothing to draw.
+     */
     static String sparkline(List<Double> values) {
-        if (values.isEmpty()) {
+        int n = values.size();
+        if (n == 0) {
             return "";
         }
         double max = values.stream().mapToDouble(Double::doubleValue).max().orElse(0);
         double min = values.stream().mapToDouble(Double::doubleValue).min().orElse(0);
         double span = max - min;
-        StringBuilder sb = new StringBuilder();
-        int n = values.size();
+        double[] x = new double[n];
+        double[] y = new double[n];
         for (int i = 0; i < n; i++) {
-            double x = n == 1 ? 50 : i * 100.0 / (n - 1);
-            double y = span == 0 ? 16 : 30 - (values.get(i) - min) / span * 28;
-            if (i > 0) sb.append(' ');
-            sb.append(String.format(Locale.ROOT, "%.1f,%.1f", x, y));
+            x[i] = n == 1 ? 50 : i * 100.0 / (n - 1);
+            y[i] = span == 0 ? 20 : 29 - (values.get(i) - min) / span * 25;   // keep 4px headroom
+        }
+        StringBuilder sb = new StringBuilder(fmt("M%.1f,%.1f", x[0], y[0]));
+        for (int i = 0; i < n - 1; i++) {
+            int prev = Math.max(i - 1, 0);
+            int next2 = Math.min(i + 2, n - 1);
+            double c1x = x[i] + (x[i + 1] - x[prev]) / 6;
+            double c1y = clamp(y[i] + (y[i + 1] - y[prev]) / 6);
+            double c2x = x[i + 1] - (x[next2] - x[i]) / 6;
+            double c2y = clamp(y[i + 1] - (y[next2] - y[i]) / 6);
+            sb.append(fmt(" C%.1f,%.1f %.1f,%.1f %.1f,%.1f", c1x, c1y, c2x, c2y, x[i + 1], y[i + 1]));
         }
         return sb.toString();
+    }
+
+    private static double clamp(double v) {
+        return Math.max(1, Math.min(31, v));
+    }
+
+    private static String fmt(String pattern, Object... args) {
+        return String.format(Locale.ROOT, pattern, args);
     }
 
     static String greeting(LocalTime now) {

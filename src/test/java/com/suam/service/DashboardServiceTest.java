@@ -28,9 +28,12 @@ class DashboardServiceTest {
 
     @Test
     void sparklineFitsViewBox() {
-        String pts = DashboardService.sparkline(List.of(0.0, 10.0, 5.0));
-        assertEquals("0.0,30.0 50.0,2.0 100.0,16.0", pts);
-        assertEquals("0.0,16.0 100.0,16.0", DashboardService.sparkline(List.of(3.0, 3.0)));
+        String path = DashboardService.sparkline(List.of(0.0, 10.0, 5.0));
+        assertTrue(path.startsWith("M0.0,29.0 C"), path);
+        assertTrue(path.contains(" 50.0,4.0"), path);
+        assertTrue(path.endsWith(" 100.0,16.5"), path);
+        assertEquals("M0.0,20.0 C16.7,20.0 83.3,20.0 100.0,20.0", DashboardService.sparkline(List.of(3.0, 3.0)));
+        assertEquals("", DashboardService.sparkline(List.of()));
     }
 
     @Test

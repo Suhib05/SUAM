@@ -13,7 +13,7 @@
   <%-- Greeting row --%>
   <section class="greeting">
     <div>
-      <h2><c:out value="${v.greeting}"/>, <c:out value="${currentUser.firstName}"/></h2>
+      <h2><c:out value="${v.greeting}"/>, <c:out value="${currentUser.firstName}"/> <span class="wave" aria-hidden="true">&#128075;</span></h2>
       <p>
         <c:choose>
           <c:when test="${v.today}">Here’s what’s happening with your business today.</c:when>
@@ -44,8 +44,11 @@
         <%@ include file="/WEB-INF/views/dashboard/change.jspf" %>
       </span>
       <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points="${v.salesSparkline} 100,32 0,32" class="spark-fill"/>
-        <polyline points="${v.salesSparkline}" class="spark-line"/>
+        <defs><linearGradient id="spark-sales" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6E9A45" stop-opacity=".38"/><stop offset="1" stop-color="#6E9A45" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="${v.salesSparkline} L100,32 L0,32 Z" fill="url(#spark-sales)"/>
+        <path d="${v.salesSparkline}" class="spark-line"/>
       </svg>
     </a>
 
@@ -58,8 +61,11 @@
         <%@ include file="/WEB-INF/views/dashboard/change.jspf" %>
       </span>
       <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points="${v.itemsSparkline} 100,32 0,32" class="spark-fill"/>
-        <polyline points="${v.itemsSparkline}" class="spark-line"/>
+        <defs><linearGradient id="spark-items" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6E9A45" stop-opacity=".38"/><stop offset="1" stop-color="#6E9A45" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="${v.itemsSparkline} L100,32 L0,32 Z" fill="url(#spark-items)"/>
+        <path d="${v.itemsSparkline}" class="spark-line"/>
       </svg>
     </a>
 
@@ -145,12 +151,12 @@
             <c:forEach var="p" items="${v.lowStockAlerts}">
               <li>
                 <a href="${ctx}/products/${p.productId}">
-                  <span class="thumb"><c:out value="${p.monogram}"/></span>
+                  <span class="thumb"><ui:garment category="${p.category}" colour="${p.colour}"/></span>
                   <span class="alert-text">
                     <strong><c:out value="${p.name}"/></strong>
                     <span>SKU: <c:out value="${p.sku}"/> · Reorder at <c:out value="${p.reorderLevel}"/></span>
                   </span>
-                  <span class="stock-tag ${p.outOfStock ? 'is-out' : ''}">
+                  <span class="stock-tag">
                     <c:choose>
                       <c:when test="${p.outOfStock}">Out of stock</c:when>
                       <c:otherwise><c:out value="${p.quantity}"/> left</c:otherwise>
@@ -160,6 +166,11 @@
               </li>
             </c:forEach>
           </ul>
+          <c:if test="${v.outOfStockCount > 0}">
+            <a class="alerts-foot" href="${ctx}/inventory?filter=out">
+              <c:out value="${v.outOfStockCount}"/> product<c:if test="${v.outOfStockCount != 1}">s</c:if> out of stock <ui:icon name="arrow-right"/>
+            </a>
+          </c:if>
         </c:otherwise>
       </c:choose>
     </article>

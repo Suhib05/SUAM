@@ -124,14 +124,19 @@ public class DashboardDao {
         }
     }
 
-    /** Active products at or below their reorder level, most urgent first (FR-007). */
+    /**
+     * Active products at or below their reorder level (FR-007). Products that still have
+     * some stock come first (lowest first) so the card shows what to reorder before it
+     * runs out; out-of-stock products follow and are also counted separately on the card.
+     */
     public List<LowStockItem> lowStock(int limit) {
         String sql = """
                 SELECT p.id, p.sku, p.name, c.name AS category, p.stock_quantity, p.reorder_level
                 FROM products p
                 JOIN categories c ON c.id = p.category_id
                 WHERE p.active AND p.stock_quantity <= p.reorder_level
-                ORDER BY p.stock_quantity ASC,
+                ORDER BY (p.stock_quantity = 0) ASC,
+                         p.stock_quantity ASC,
                          p.stock_quantity::numeric / NULLIF(p.reorder_level, 0) ASC NULLS LAST,
                          p.name
                 LIMIT ?
