@@ -28,6 +28,11 @@
       });
     });
 
+    // Print buttons (receipts). No inline handlers — the CSP forbids them.
+    root.querySelectorAll('.js-print').forEach(function (b) {
+      b.addEventListener('click', function () { window.print(); });
+    });
+
     // Password strength meter (length + variety; the server still enforces the real policy).
     root.querySelectorAll('.js-strength').forEach(function (input) {
       var meter = input.parentElement.querySelector('.strength');

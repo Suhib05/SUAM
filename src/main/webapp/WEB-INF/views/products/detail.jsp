@@ -30,6 +30,7 @@
     <c:if test="${currentUser.admin}">
       <div class="hero-actions">
         <a class="btn btn-primary" href="${ctx}/products/${p.id}/edit"><ui:icon name="edit"/>Edit</a>
+        <a class="btn" href="${ctx}/inventory/adjust?product=${p.id}"><ui:icon name="sliders"/>Adjust stock</a>
         <c:choose>
           <c:when test="${p.active}">
             <form method="post" action="${ctx}/products/${p.id}/deactivate" data-confirm="Deactivate this product? It will be hidden from sales but its history is kept.">
@@ -58,7 +59,7 @@
   <article class="card">
     <header class="card-head">
       <h3><ui:icon name="clipboard"/>Stock history</h3>
-      <span class="muted small">Latest 15 movements</span>
+      <a class="link small" href="${ctx}/inventory/movements?product=${p.id}">Full history <ui:icon name="arrow-right"/></a>
     </header>
     <c:choose>
       <c:when test="${empty movements}"><p class="empty">No stock movements yet.</p></c:when>

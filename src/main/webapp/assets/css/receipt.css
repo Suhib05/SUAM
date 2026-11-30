@@ -1,0 +1,32 @@
+/* Printable receipt — 80 mm thermal-printer friendly, also fine on A4/Letter. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #F2EBDD; color: #302F28; font: 14px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+.toolbar { display: flex; justify-content: center; gap: 14px; padding: 16px; font-family: Inter, system-ui, sans-serif; }
+.toolbar button { background: #596344; color: #fff; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 650; cursor: pointer; font: inherit; }
+.toolbar a { align-self: center; color: #596344; font-weight: 600; text-decoration: none; }
+.receipt { width: 340px; margin: 0 auto 40px; background: #fff; padding: 26px 22px; box-shadow: 0 10px 30px rgba(52, 59, 42, .12); border-radius: 4px; position: relative; }
+header { text-align: center; border-bottom: 1px dashed #B8B2A2; padding-bottom: 12px; }
+.mark { width: 40px; height: 40px; color: #343B2A; }
+h1 { font-size: 17px; margin: 4px 0; letter-spacing: .04em; }
+header p { margin: 0; font-size: 12px; color: #5D5A4F; }
+.void { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 40px; font-weight: 800; color: rgba(179, 38, 30, .25); border: 4px solid rgba(179, 38, 30, .25); padding: 4px 14px; }
+.meta { margin: 12px 0; font-size: 12.5px; }
+.meta div { display: flex; justify-content: space-between; }
+.meta dt { color: #817C6D; }
+.meta dd { margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11.5px; color: #817C6D; border-bottom: 1px dashed #B8B2A2; padding: 6px 0; }
+td { padding: 6px 0; vertical-align: top; }
+td small { display: block; color: #817C6D; font-size: 11px; }
+th:nth-child(2), td:nth-child(2) { text-align: center; width: 36px; }
+th:last-child, td:last-child { text-align: right; }
+.total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed #B8B2A2; margin-top: 8px; padding-top: 10px; font-size: 15px; }
+.total strong { font-size: 20px; }
+.paid { text-align: center; font-size: 12px; color: #5D5A4F; margin: 8px 0 14px; }
+footer { text-align: center; font-size: 12px; border-top: 1px dashed #B8B2A2; padding-top: 12px; color: #5D5A4F; }
+@media print {
+  body { background: #fff; }
+  .toolbar { display: none; }
+  .receipt { box-shadow: none; margin: 0 auto; width: 80mm; padding: 0; }
+  @page { margin: 6mm; }
+}

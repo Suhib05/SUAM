@@ -19,6 +19,7 @@ import java.time.ZoneId;
  *   SUAM_SMTP_USER    you@gmail.com
  *   SUAM_SMTP_PASSWORD  (app password)
  *   SUAM_MAIL_FROM    SUAM &lt;you@gmail.com&gt;
+ *   SUAM_SMTP_TLS     true  (false only for a local test inbox like Mailpit)
  * </pre>
  */
 public final class AppConfig {
@@ -37,6 +38,7 @@ public final class AppConfig {
     private final String smtpUser;
     private final String smtpPassword;
     private final String mailFrom;
+    private final boolean smtpTls;
 
     private AppConfig() {
         this.dbUrl = read("SUAM_DB_URL", "jdbc:postgresql://localhost:5432/suam_db");
@@ -52,6 +54,7 @@ public final class AppConfig {
         this.smtpUser = read("SUAM_SMTP_USER", null);
         this.smtpPassword = read("SUAM_SMTP_PASSWORD", null);
         this.mailFrom = read("SUAM_MAIL_FROM", smtpUser == null ? "SUAM <no-reply@suam.local>" : smtpUser);
+        this.smtpTls = !"false".equalsIgnoreCase(read("SUAM_SMTP_TLS", "true"));
     }
 
     public static AppConfig get() {
@@ -79,4 +82,6 @@ public final class AppConfig {
     public String smtpPassword() { return smtpPassword; }
     public String mailFrom() { return mailFrom; }
     public boolean mailConfigured() { return smtpHost != null; }
+    /** STARTTLS on (default). Only turn off for a local test inbox such as Mailpit. */
+    public boolean smtpTls() { return smtpTls; }
 }

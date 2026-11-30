@@ -1,0 +1,50 @@
+# One-command demo:   docker compose up --build
+#   SUAM        → http://localhost:8080/suam   (first visit: create the admin account)
+#   Test inbox  → http://localhost:8025        (password-reset and approval emails land here)
+#
+# Development/demo only: passwords below are defaults for a local machine.
+# Override them with a .env file next to this one (SUAM_DB_PASSWORD=…).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-local-only}
+      SUAM_DB_PASSWORD: ${SUAM_DB_PASSWORD:-suam-local-only}
+    volumes:
+      - ./database:/suam-sql:ro
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+      - suam-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d suam_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    environment:
+      SUAM_DB_URL: jdbc:postgresql://db:5432/suam_db
+      SUAM_DB_USER: suam_app
+      SUAM_DB_PASSWORD: ${SUAM_DB_PASSWORD:-suam-local-only}
+      SUAM_TIMEZONE: America/Toronto
+      SUAM_CURRENCY: CAD
+      SUAM_BASE_URL: http://localhost:8080/suam
+      SUAM_SMTP_HOST: mail
+      SUAM_SMTP_PORT: "1025"
+      SUAM_SMTP_TLS: "false"
+      SUAM_MAIL_FROM: SUAM <no-reply@suam.local>
+    ports:
+      - "8080:8080"
+
+volumes:
+  suam-data:

@@ -102,7 +102,7 @@
         <div><dt>Business time zone</dt><dd><c:out value="${zone}"/></dd></div>
         <div><dt>Email delivery</dt><dd><c:out value="${mailMode}"/></dd></div>
         <div><dt>Session timeout</dt><dd>20 minutes</dd></div>
-        <div><dt>Version</dt><dd>SUAM 0.3</dd></div>
+        <div><dt>Version</dt><dd>SUAM 1.0</dd></div>
       </dl>
       <p class="muted small">Currency, time zone and email are set with environment variables on the server (see README).</p>
     </article>

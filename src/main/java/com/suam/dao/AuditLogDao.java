@@ -69,6 +69,55 @@ public class AuditLogDao {
         }
     }
 
+    /** Filtered, paginated audit search for the Admin audit log page. */
+    public long count(String q, java.time.LocalDate from, java.time.LocalDate to, java.time.ZoneId zone) {
+        Object[] w = auditWhere(q, from, to, zone);
+        return Jdbc.count("SELECT COUNT(*) FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id" + w[0],
+                ((java.util.List<?>) w[1]).toArray());
+    }
+
+    public java.util.List<com.suam.dto.AuditEntry> search(String q, java.time.LocalDate from, java.time.LocalDate to,
+                                                         java.time.ZoneId zone, int limit, int offset) {
+        Object[] w = auditWhere(q, from, to, zone);
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        params.add(zone.getId());
+        params.addAll((java.util.List<?>) w[1]);
+        params.add(limit);
+        params.add(offset);
+        return Jdbc.list("SELECT a.id, (a.created_at AT TIME ZONE ?) AS local_time, a.user_id, u.full_name, a.action, "
+                        + "a.entity_type, a.entity_id, a.details, a.ip_address "
+                        + "FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id" + w[0]
+                        + " ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?",
+                rs -> new com.suam.dto.AuditEntry(rs.getLong("id"), Jdbc.localTime(rs, "local_time"),
+                        Jdbc.getLong(rs, "user_id"), rs.getString("full_name"), rs.getString("action"),
+                        rs.getString("entity_type"), Jdbc.getLong(rs, "entity_id"), rs.getString("details"),
+                        rs.getString("ip_address")),
+                params.toArray());
+    }
+
+    private static Object[] auditWhere(String q, java.time.LocalDate from, java.time.LocalDate to, java.time.ZoneId zone) {
+        StringBuilder sb = new StringBuilder(" WHERE TRUE");
+        java.util.List<Object> p = new java.util.ArrayList<>();
+        if (q != null) {
+            sb.append(" AND (a.action ILIKE ? OR a.details ILIKE ? OR u.full_name ILIKE ? OR a.ip_address ILIKE ?)");
+            String like = Jdbc.like(q);
+            String actionLike = Jdbc.like(q.strip().replace(' ', '_'));
+            p.add(actionLike);
+            p.add(like);
+            p.add(like);
+            p.add(like);
+        }
+        if (from != null) {
+            sb.append(" AND a.created_at >= ?");
+            p.add(from.atStartOfDay(zone).toInstant());
+        }
+        if (to != null) {
+            sb.append(" AND a.created_at < ?");
+            p.add(to.plusDays(1).atStartOfDay(zone).toInstant());
+        }
+        return new Object[]{sb.toString(), p};
+    }
+
     private static String truncate(String s, int max) {
         return s == null || s.length() <= max ? s : s.substring(0, max);
     }

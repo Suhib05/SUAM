@@ -27,6 +27,11 @@
 | Invitations | Admins never choose or see a user's password: new accounts get a random one plus a set-password link. | `service/UserAdminService` |
 | Admin safety | Can't deactivate yourself; can't remove or demote the last active Admin. | `UserAdminService` |
 | Live dashboard | Polls only while the tab is visible and the person has interacted in the last 20 minutes, so polling never keeps an abandoned session alive. Toast text is inserted with `textContent` (no HTML). | `assets/js/suam.js` |
+| Checkout integrity | One transaction per sale: products are locked (`SELECT … FOR UPDATE`, in id order so two tills can't deadlock), price / active flag / stock re-checked, then sale, lines, stock and ledger written together. The cart in the session holds only ids and quantities — prices always come from the database. | `service/SaleService`, `dao/SaleDao` |
+| Stock rules | Adjustments and cancellations lock the product row; stock can never go below zero (checked in code and by a `CHECK` constraint). Receiving can't exceed what is outstanding on a PO line. | `InventoryService`, `PurchaseOrderService` |
+| CSV injection | Exported cells starting with `= + - @` are prefixed with `'` so spreadsheets don't execute them. | `util/Csv` |
+| Role coverage | Staff: dashboard, checkout, sales history, customers, viewing products and stock. Admin only: stock adjustments, cancelling sales, suppliers, purchase orders, reports & exports, users, audit log. Enforced by route rules **and** re-checked inside each service method. | `AuthenticationFilter`, services |
+| Container | The Docker image runs Tomcat as a non-root user with the sample apps removed. | `Dockerfile` |
 | First admin | No default password ships. `/setup` exists only while there is no active admin, and an advisory lock prevents two setups racing. | `controller/SetupServlet`, `UserDao.insertInitialAdmin` |
 
 ## Five priority security tests

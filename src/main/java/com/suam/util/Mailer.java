@@ -64,8 +64,8 @@ public final class Mailer {
             props.put("mail.smtp.host", config.smtpHost());
             props.put("mail.smtp.port", String.valueOf(config.smtpPort()));
             props.put("mail.smtp.auth", String.valueOf(config.smtpUser() != null));
-            props.put("mail.smtp.starttls.enable", "true");
-            props.put("mail.smtp.starttls.required", String.valueOf(config.smtpPort() != 25));
+            props.put("mail.smtp.starttls.enable", String.valueOf(config.smtpTls()));
+            props.put("mail.smtp.starttls.required", String.valueOf(config.smtpTls()));
             props.put("mail.smtp.connectiontimeout", "10000");
             props.put("mail.smtp.timeout", "10000");
             props.put("mail.smtp.writetimeout", "10000");

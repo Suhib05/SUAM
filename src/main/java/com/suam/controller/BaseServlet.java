@@ -71,4 +71,32 @@ public abstract class BaseServlet extends HttpServlet {
     protected String clientIp(HttpServletRequest req) {
         return req.getRemoteAddr();
     }
+
+    /** Path segments after the servlet mapping: "/12/edit" → ["12", "edit"]. */
+    protected static String[] parts(HttpServletRequest req) {
+        return ProductServlet.segments(req);
+    }
+
+    /** The first non-blank of several parameter names (friendly names + the pager's generic ones). */
+    protected static String first(HttpServletRequest req, String... names) {
+        for (String n : names) {
+            String v = req.getParameter(n);
+            if (v != null && !v.isBlank()) return v;
+        }
+        return null;
+    }
+
+    protected void page(HttpServletRequest req, String nav, String title, String subtitle) {
+        req.setAttribute("activeNav", nav);
+        req.setAttribute("pageTitle", title);
+        req.setAttribute("pageSubtitle", subtitle);
+    }
+
+    /** Sends a CSV download (never cached). */
+    protected void sendCsv(HttpServletResponse res, String filename, String body) throws IOException {
+        res.setContentType("text/csv;charset=UTF-8");
+        res.setHeader("Content-Disposition", "attachment; filename=\"" + filename.replaceAll("[^A-Za-z0-9._-]", "_") + "\"");
+        res.setHeader("Cache-Control", "no-store");
+        res.getWriter().write(body);
+    }
 }

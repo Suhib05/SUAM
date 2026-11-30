@@ -9,28 +9,54 @@
   Java 21 · Jakarta Servlets &amp; JSP · JDBC · PostgreSQL · Tomcat 10.1 · Maven
 </p>
 
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Java-21-596344" alt="Java 21">
+  <img src="https://img.shields.io/badge/Tomcat-10.1-9A704C" alt="Tomcat 10.1">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-343B2A" alt="PostgreSQL">
+</p>
+
 ---
 
-SUAM is a web-based business management platform for small and medium-sized retail businesses, starting with clothing stores. It keeps the catalogue, stock, sales and suppliers in one place, with transaction-safe inventory and a security-first foundation.
+SUAM is a web-based business management platform for small and medium-sized retail businesses, starting with clothing stores. It keeps the catalogue, stock, sales, customers, suppliers and purchasing in one place, with **transaction-safe inventory** and a **security-first** foundation — built with plain Jakarta Servlets, JSP and JDBC, no frameworks.
 
-> **Status — in active development.** Accounts, products & categories, user management, settings and the live dashboard are done. Inventory, checkout and customers are next. See the [roadmap](#roadmap).
+## Try it in one command
+
+```bash
+docker compose up --build
+```
+
+| | |
+|---|---|
+| **SUAM** | http://localhost:8080/suam — the first visit asks you to create the administrator |
+| **Test inbox** | http://localhost:8025 — password-reset, invitation and approval emails arrive here |
+
+The demo starts with a clothing-store catalogue, customers, suppliers and two weeks of sales.
 
 ## Features
 
-**Working now**
+**Operations**
+- **Live dashboard** — KPI cards with sparklines, recent sales, low-stock alerts, weekly chart, inventory donut and quick actions. Refreshes itself every few seconds and pops up a notification for each new sale or low-stock product ([metric definitions](docs/METRICS.md))
+- **Checkout** — scan or type a SKU, search by name, edit quantities, attach or create a customer, pay by card/cash/other. Stock is checked and deducted in one database transaction with row locks, so two tills can never sell the last item twice
+- **Printable receipts** — 80 mm thermal-printer friendly, with the business details from Settings
+- **Sales history** — filters by date, status, customer or sale number; Admins can cancel a sale, which returns the stock and records a reversal (nothing is ever deleted)
+- **Inventory** — stock levels with visual meters, low/out filters, adjustments with a required reason (count, damage, loss, found…), and the full movement ledger
+- **Products & categories** — search, filters, sorting, pagination, create / edit / deactivate, per-product stock history
+- **Customers** — directory with lifetime value, order count, last purchase and full purchase history
+- **Suppliers** — directory with open orders and total ordered
+- **Purchase orders** — Draft → Ordered → Partially received → Received. Record each delivery as it arrives; only units actually received add stock
+- **Reports** — revenue, sales, units and cancellations for any range, daily chart, best sellers, by category / payment / team member, stock value by category, **CSV export**
+- **Global search** — products, customers, sales and suppliers from the top bar
 
-- **Live operations dashboard** — KPI cards with sparklines, recent sales, low-stock alerts, weekly sales chart, inventory donut, quick actions and a date selector, all calculated from live data. It refreshes itself every few seconds and pops up a notification for each new sale or low-stock product ([metric definitions](docs/METRICS.md))
-- **Products & categories** — search, filters, sorting, pagination, create / edit / deactivate, product detail with stock history
-- **Accounts** — "Create an account" requests that an Admin approves (choosing Admin or Staff), "Forgot password" with single-use, 30-minute email links, invitations where the new user sets their own password
-- **User Management** — approve/reject requests, change roles, deactivate (signs the person out everywhere), send reset links, per-user activity timeline
-- **Settings** — your profile and sign-in details, password change, business details used on receipts
-- Email/password login with BCrypt, rate limiting, session-fixation protection and 20-minute idle timeout
-- First-run setup page that creates the first administrator (no default passwords ever ship)
-- Admin / Staff roles enforced on the server for every route
-- CSRF tokens, strict Content-Security-Policy, security headers, generic error pages
-- Append-only audit log of security events
-- Responsive layout: fixed sidebar on desktop, slide-out menu on mobile
-- PostgreSQL schema for the whole MVP (13 tables) with constraints that keep stock and money consistent
+**Accounts & security**
+- "Create an account" requests that an Admin approves (choosing Admin or Staff); invitations where the user sets their own password
+- "Forgot password" with single-use, 30-minute, hashed email links
+- User Management, per-user activity timeline, and an append-only **audit log** viewer
+- BCrypt, login rate limiting, session-fixation protection, CSRF tokens, strict CSP, role checks on every request and in every service — see [docs/SECURITY.md](docs/SECURITY.md)
+
+**Engineering**
+- 13-table PostgreSQL schema whose constraints keep stock and money consistent (stock can't go negative, ledger rows must balance, history tables reject UPDATE/DELETE)
+- Unit tests for the business rules; GitHub Actions builds, tests, verifies the schema and data consistency, and builds the Docker image on every push
 
 ## Tech stack
 
@@ -53,7 +79,10 @@ suam/
 │   ├── 01_schema.sql               # 13 tables, constraints, indexes, triggers
 │   ├── 02_grants.sql               # least-privilege grants for the app user
 │   ├── 03_sample_data.sql          # demo catalogue + 2 weeks of sales (dev only)
-│   └── 04_consistency_checks.sql   # every query should return 0 rows
+│   ├── 04_consistency_checks.sql   # every query should return 0 rows
+│   └── 05_accounts.sql             # account requests, password resets, business settings
+├── docker/initdb/                  # first-start database setup for docker compose
+├── .github/workflows/ci.yml        # build, tests, schema checks, Docker image
 ├── docs/                           # ERD, metric definitions, security plan
 └── src/main/
     ├── java/com/suam/
@@ -74,6 +103,8 @@ suam/
 ```
 
 ## Getting started
+
+Prefer Docker? See [Try it in one command](#try-it-in-one-command). The steps below run SUAM directly on your machine.
 
 ### 1. Prerequisites
 
@@ -170,9 +201,9 @@ mvn test
 | | Module | Status |
 |---|---|---|
 | Week 1 | Environment, schema, security foundation, app shell, login, dashboard | ✅ Done |
-| Week 1 | Products & categories · Accounts (request access, forgot password) · User management · Settings · Live dashboard | ✅ Done |
-| Week 2 | Inventory adjustments & history · Sales checkout, history & printable receipts · Customers | ⏳ Next |
-| Week 3 | Suppliers · Purchase orders & partial receiving · Reports & CSV · Audit log viewer · Docker · CI | Planned |
+| Week 1 | Foundation · Products & categories · Accounts · User management · Settings · Live dashboard | ✅ Done |
+| Week 2 | Inventory adjustments & history · Checkout, sales history & printable receipts · Customers | ✅ Done |
+| Week 3 | Suppliers · Purchase orders & partial receiving · Reports & CSV · Audit log · Search · Docker · CI | ✅ Done |
 
 Deferred beyond the MVP: barcode scanning, PDF invoices, returns, multiple locations, payment gateway, mobile apps, multi-currency.
 

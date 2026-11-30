@@ -40,6 +40,8 @@ public class AuthenticationFilter extends HttpFilter {
             "/suppliers", Set.of(Role.ADMIN),
             "/purchase-orders", Set.of(Role.ADMIN),
             "/inventory/adjust", Set.of(Role.ADMIN),
+            "/reports", Set.of(Role.ADMIN),
+            "/audit", Set.of(Role.ADMIN),
             "/products/new", Set.of(Role.ADMIN)
     );
 

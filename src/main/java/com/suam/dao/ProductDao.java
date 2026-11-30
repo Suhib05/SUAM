@@ -142,6 +142,10 @@ public class ProductDao {
         }
     }
 
+    public Optional<Product> findBySku(String sku) {
+        return Jdbc.one(SELECT + " WHERE upper(p.sku) = upper(?)", ProductDao::map, sku);
+    }
+
     public boolean skuExists(String sku, Long excludeId) {
         String sql = "SELECT EXISTS (SELECT 1 FROM products WHERE upper(sku) = upper(?) AND id <> ?)";
         try (Connection c = Database.getConnection();

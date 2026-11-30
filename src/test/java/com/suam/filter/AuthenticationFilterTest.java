@@ -15,6 +15,9 @@ class AuthenticationFilterTest {
         assertFalse(AuthenticationFilter.isAllowed("/purchase-orders/new", Role.STAFF));
         assertFalse(AuthenticationFilter.isAllowed("/inventory/adjust", Role.STAFF));
         assertFalse(AuthenticationFilter.isAllowed("/products/new", Role.STAFF));
+        assertFalse(AuthenticationFilter.isAllowed("/reports/sales.csv", Role.STAFF));
+        assertFalse(AuthenticationFilter.isAllowed("/audit", Role.STAFF));
+        assertFalse(AuthenticationFilter.isAllowed("/suppliers/3/edit", Role.STAFF));
     }
 
     @Test

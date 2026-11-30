@@ -22,13 +22,18 @@
         <a class="nav-link ${activeNav == 'suppliers' ? 'active' : ''}" href="${ctx}/suppliers"><ui:icon name="truck"/><span>Suppliers</span></a>
         <a class="nav-link ${activeNav == 'purchase-orders' ? 'active' : ''}" href="${ctx}/purchase-orders"><ui:icon name="clipboard"/><span>Purchase Orders</span></a>
       </c:if>
-      <a class="nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/reports"><ui:icon name="chart"/><span>Reports</span></a>
+      <c:if test="${u.admin}">
+        <a class="nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/reports"><ui:icon name="chart"/><span>Reports</span></a>
+      </c:if>
 
       <span class="nav-divider" role="separator"></span>
       <span class="nav-group">System</span>
       <c:if test="${u.admin}">
         <a class="nav-link ${activeNav == 'users' ? 'active' : ''}" href="${ctx}/users${shellPending > 0 ? '?status=pending' : ''}"><ui:icon name="user-cog"/><span>User Management</span>
           <c:if test="${shellPending > 0}"><span class="nav-badge" title="Access requests waiting"><c:out value="${shellPending}"/></span></c:if></a>
+      </c:if>
+      <c:if test="${u.admin}">
+        <a class="nav-link ${activeNav == 'audit' ? 'active' : ''}" href="${ctx}/audit"><ui:icon name="shield"/><span>Audit Log</span></a>
       </c:if>
       <a class="nav-link ${activeNav == 'settings' ? 'active' : ''}" href="${ctx}/settings"><ui:icon name="settings"/><span>Settings</span></a>
     </nav>

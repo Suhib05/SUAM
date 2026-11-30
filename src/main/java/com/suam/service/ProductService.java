@@ -60,6 +60,24 @@ public class ProductService {
         return new PageResult<>(products.search(f, ProductFilter.PAGE_SIZE), total, f.getPage(), ProductFilter.PAGE_SIZE);
     }
 
+    /** Active products for pickers (adjust stock, purchase-order lines, checkout). */
+    public List<Product> options() {
+        return products.search(ProductFilter.from(null, null, "all", "name", "1"), 1000);
+    }
+
+    /** Exact (case-insensitive) SKU match — what a barcode scanner types. */
+    public java.util.Optional<Product> findBySku(String sku) {
+        if (sku == null || sku.isBlank() || sku.length() > 40) return java.util.Optional.empty();
+        return products.findBySku(sku.strip());
+    }
+
+    /** Checkout search: matching active products (or a starter grid when the box is empty). */
+    public List<Product> quickFind(String q) {
+        String term = q == null || q.isBlank() ? null : q.strip();
+        return products.search(ProductFilter.from(term, null, "all", "name", "1"), 12)
+                .stream().filter(Product::isActive).toList();
+    }
+
     public Map<String, Long> statusCounts() {
         return products.statusCounts();
     }

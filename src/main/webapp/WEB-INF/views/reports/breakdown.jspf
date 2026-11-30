@@ -1,0 +1,17 @@
+<%-- Breakdown list with share bars. Needs ${rows}, ${unitsCol} (boolean). --%>
+<c:choose>
+  <c:when test="${empty rows}"><p class="empty">No completed sales in this period.</p></c:when>
+  <c:otherwise>
+    <ul class="breakdown">
+      <c:forEach var="row" items="${rows}">
+        <li>
+          <span class="bd-label"><strong><c:out value="${row.label}"/></strong>
+            <span class="muted small"><c:out value="${row.count}"/> sale<c:if test="${row.count != 1}">s</c:if><c:if test="${unitsCol}"> · <c:out value="${row.units}"/> units</c:if></span></span>
+          <span class="bd-amount"><fmt:formatNumber value="${row.amount}" type="currency" currencyCode="${currency}"/>
+            <span class="muted small"><fmt:formatNumber value="${row.sharePct}" maxFractionDigits="0"/>%</span></span>
+          <svg class="meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="meter-track"/><rect width="${row.sharePct}" height="6" rx="3" class="meter-fill meter-in"/></svg>
+        </li>
+      </c:forEach>
+    </ul>
+  </c:otherwise>
+</c:choose>

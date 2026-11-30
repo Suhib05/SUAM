@@ -56,7 +56,7 @@
       </svg>
     </a>
 
-    <a class="kpi" href="${ctx}/reports?type=sales&amp;date=${v.date}">
+    <a class="kpi" href="${ctx}/sales?date=${v.date}&amp;status=completed">
       <span class="kpi-icon"><ui:icon name="box"/></span>
       <span class="kpi-body">
         <span class="kpi-label">Items Sold</span>

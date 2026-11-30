@@ -1,0 +1,17 @@
+<%-- Pager. Needs ${r} (PageResult) and ${pagerBase} (URL ending in "?" or "&" with the current filters). --%>
+<c:if test="${r.total > 0}">
+<footer class="pager">
+  <span class="muted small">Showing <c:out value="${r.firstItem}"/>–<c:out value="${r.lastItem}"/> of <c:out value="${r.total}"/></span>
+  <span class="pager-buttons">
+    <c:choose>
+      <c:when test="${r.hasPrevious}"><a class="btn btn-small" href="${pagerBase}page=${r.page - 1}">← Previous</a></c:when>
+      <c:otherwise><span class="btn btn-small is-disabled">← Previous</span></c:otherwise>
+    </c:choose>
+    <span class="small">Page <c:out value="${r.page}"/> of <c:out value="${r.pageCount}"/></span>
+    <c:choose>
+      <c:when test="${r.hasNext}"><a class="btn btn-small" href="${pagerBase}page=${r.page + 1}">Next →</a></c:when>
+      <c:otherwise><span class="btn btn-small is-disabled">Next →</span></c:otherwise>
+    </c:choose>
+  </span>
+</footer>
+</c:if>
