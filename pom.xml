@@ -137,9 +137,6 @@
                 <configuration>
                     <container>
                         <containerId>tomcat10x</containerId>
-                        <!-- Tomcat's console output (incl. dev-mode emails) also goes to this file -->
-                        <output>${project.build.directory}/container.log</output>
-                        <append>false</append>
                         <zipUrlInstaller>
                             <url>https://repo.maven.apache.org/maven2/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip</url>
                         </zipUrlInstaller>

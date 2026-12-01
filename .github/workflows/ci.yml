@@ -18,6 +18,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: JSP expressions don't use EL reserved words as properties (e.g. cart.empty)
+        run: |
+          ! grep -rnE '\$\{[^}]*\.(empty|not|and|or|eq|ne|lt|gt|le|ge|div|mod|true|false|null|instanceof)\b' src/main/webapp
       - name: Compile, unit-test and package the WAR (integration tests skip without a database)
         run: mvn -B clean verify
       - name: WAR was produced
