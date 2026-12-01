@@ -7,7 +7,9 @@
 --  The password is passed on the command line, never stored in this file.
 -- =====================================================================
 
-CREATE ROLE suam_app LOGIN PASSWORD :'app_password';
+-- A plain login: not a superuser, can't create databases or roles, can't bypass row security.
+CREATE ROLE suam_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD :'app_password';
 
 CREATE DATABASE suam_db
     WITH ENCODING 'UTF8'

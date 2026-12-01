@@ -25,3 +25,28 @@ config/local/
 .DS_Store
 Thumbs.db
 *.log
+logs/
+run.log
+tomcat.log
+container.log
+
+# Local database dumps / backups — may contain real customer data
+*.dump
+*.backup
+*.sql.gz
+*.pgdump
+
+# Tooling
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+osv-scanner
+screenshots/
+!docs/screenshots/
+
+# Credentials that must never be committed
+*.pem
+*.key
+*.p12
+*.jks

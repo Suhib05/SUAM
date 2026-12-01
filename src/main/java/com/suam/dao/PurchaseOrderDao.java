@@ -119,22 +119,35 @@ public class PurchaseOrderDao {
                 supplierId, expected, notes, id);
     }
 
-    /** Adds a product line, or increases the quantity if the product is already on the order. */
-    public void addLine(long poId, long productId, int qty, BigDecimal cost) {
-        Jdbc.update("""
+    /**
+     * Adds a product line, or increases the quantity if the product is already on the order.
+     * Only touches DRAFT orders — the status check is part of the statement, so a line can't
+     * slip onto an order that was placed a moment earlier.
+     *
+     * @return false if the order is no longer a draft
+     */
+    public boolean addLine(long poId, long productId, int qty, BigDecimal cost) {
+        int n = Jdbc.update("""
                 INSERT INTO purchase_order_items (purchase_order_id, product_id, quantity_ordered, unit_cost)
-                VALUES (?, ?, ?, ?)
+                SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM purchase_orders WHERE id = ? AND status = 'DRAFT')
                 ON CONFLICT (purchase_order_id, product_id)
                 DO UPDATE SET quantity_ordered = purchase_order_items.quantity_ordered + EXCLUDED.quantity_ordered,
                               unit_cost = EXCLUDED.unit_cost
-                """, poId, productId, qty, cost);
+                """, poId, productId, qty, cost, poId);
         recomputeTotal(poId);
+        return n == 1;
     }
 
-    public void removeLine(long poId, long lineId) {
-        Jdbc.update("DELETE FROM purchase_order_items WHERE id = ? AND purchase_order_id = ? AND quantity_received = 0",
-                lineId, poId);
+    /** Removes a line from a DRAFT order only. @return false if nothing was removed */
+    public boolean removeLine(long poId, long lineId) {
+        int n = Jdbc.update("""
+                DELETE FROM purchase_order_items i
+                USING purchase_orders po
+                WHERE i.id = ? AND i.purchase_order_id = ? AND i.quantity_received = 0
+                  AND po.id = i.purchase_order_id AND po.status = 'DRAFT'
+                """, lineId, poId);
         recomputeTotal(poId);
+        return n == 1;
     }
 
     private void recomputeTotal(long poId) {

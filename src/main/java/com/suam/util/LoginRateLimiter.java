@@ -28,6 +28,10 @@ public final class LoginRateLimiter {
     private final Map<String, Deque<Instant>> byAccount = new ConcurrentHashMap<>();
     private final Map<String, Deque<Instant>> byIp = new ConcurrentHashMap<>();
 
+    /** Sweep expired entries every N recorded failures so memory can't grow without bound. */
+    static final int SWEEP_EVERY = 200;
+    private final java.util.concurrent.atomic.AtomicInteger sinceSweep = new java.util.concurrent.atomic.AtomicInteger();
+
     public LoginRateLimiter(int maxPerAccount, int maxPerIp, Duration window, Clock clock) {
         this.maxPerAccount = maxPerAccount;
         this.maxPerIp = maxPerIp;
@@ -47,6 +51,32 @@ public final class LoginRateLimiter {
         Instant now = clock.instant();
         add(byAccount, key(email), now);
         add(byIp, ip, now);
+        if (sinceSweep.incrementAndGet() >= SWEEP_EVERY) {
+            sinceSweep.set(0);
+            sweep();
+        }
+    }
+
+    /** Drops every key whose failures have all aged out of the window. */
+    public void sweep() {
+        sweep(byAccount);
+        sweep(byIp);
+    }
+
+    private void sweep(Map<String, Deque<Instant>> map) {
+        map.forEach((k, q) -> {
+            synchronized (q) {
+                prune(q);
+                if (q.isEmpty()) {
+                    map.remove(k, q);
+                }
+            }
+        });
+    }
+
+    /** Number of tracked keys (accounts + IPs) — for tests and monitoring. */
+    public int trackedKeys() {
+        return byAccount.size() + byIp.size();
     }
 
     public void recordSuccess(String email) {

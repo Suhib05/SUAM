@@ -38,4 +38,15 @@ class RateLimiterTest {
         assertTrue(limiter.tryAcquire("Suhib@Example.com"));
         assertFalse(limiter.tryAcquire("suhib@example.com"));
     }
+
+    @Test
+    void sweepRemovesExpiredKeys() {
+        MutableClock clock = new MutableClock();
+        RateLimiter limiter = new RateLimiter(3, Duration.ofMinutes(15), clock);
+        for (int i = 0; i < 150; i++) limiter.tryAcquire("ip-" + i);
+        assertEquals(150, limiter.trackedKeys());
+        clock.now = clock.now.plus(Duration.ofMinutes(20));
+        limiter.sweep();
+        assertEquals(0, limiter.trackedKeys());
+    }
 }

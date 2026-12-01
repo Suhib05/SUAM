@@ -46,7 +46,7 @@ INSERT INTO app_settings (key, value) VALUES
     ('receipt_footer',   'Thank you for shopping with us! Returns accepted within 30 days with receipt.')
 ON CONFLICT (key) DO NOTHING;
 
-GRANT SELECT, INSERT, UPDATE ON password_reset_tokens TO suam_app;
+GRANT SELECT, INSERT, UPDATE ON password_reset_tokens TO suam_app;   -- UPDATE: used_at only
 GRANT SELECT, INSERT, UPDATE ON app_settings TO suam_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO suam_app;
 

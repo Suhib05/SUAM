@@ -90,14 +90,18 @@ public class PurchaseOrderService {
                 .orElseThrow(() -> new ValidationException("Choose an active product."));
         int qty = InventoryService.parseQty(qtyRaw, 1);
         BigDecimal cost = money(costRaw);
-        dao.addLine(id, p.getId(), qty, cost);
+        if (!dao.addLine(id, p.getId(), qty, cost)) {
+            throw new ValidationException("This order was placed meanwhile — lines can only be changed on drafts.");
+        }
         audit.log(u.getId(), "PO_LINE_ADDED", "PURCHASE_ORDER", id, p.getSku() + " ×" + qty, ip);
     }
 
     public void removeLine(SessionUser u, long id, long lineId, String ip) {
         PurchaseOrder po = get(u, id);
         requireDraft(po);
-        dao.removeLine(id, lineId);
+        if (!dao.removeLine(id, lineId)) {
+            throw new ValidationException("That line can't be removed (the order is no longer a draft, or the line is gone).");
+        }
         audit.log(u.getId(), "PO_LINE_REMOVED", "PURCHASE_ORDER", id, "line " + lineId, ip);
     }
 

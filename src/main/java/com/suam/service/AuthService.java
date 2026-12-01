@@ -102,12 +102,16 @@ public class AuthService {
     }
 
     /**
-     * A session stays valid only while the account is active and its session_version
-     * hasn't changed (password change / forced logout).
+     * A session stays valid only while the account is active, its session_version hasn't
+     * changed (password change, role change, deactivation) and — as a second, independent
+     * guard — the role stored in the session still matches the database.
      */
     public boolean isSessionStillValid(SessionUser su) {
+        if (su == null) {
+            return false;
+        }
         return users.findSessionState(su.getId())
-                .map(s -> s.active() && s.sessionVersion() == su.getSessionVersion())
+                .map(s -> s.active() && s.sessionVersion() == su.getSessionVersion() && s.role() == su.getRole())
                 .orElse(false);
     }
 
