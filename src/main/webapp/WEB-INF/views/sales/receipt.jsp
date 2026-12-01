@@ -7,7 +7,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg">
-  <link rel="stylesheet" href="${ctx}/assets/css/receipt.css">
+  <link rel="stylesheet" href="${ctx}/assets/css/receipt.css?v=${assetVersion}">
   <title>Receipt <c:out value="${s.number}"/></title>
 </head>
 <body>
@@ -43,6 +43,6 @@
     <p class="paid">Paid by <c:out value="${s.paymentLabel}"/> · <c:out value="${s.itemCount}"/> item<c:if test="${s.itemCount != 1}">s</c:if></p>
     <footer><c:out value="${business.receipt_footer}"/></footer>
   </main>
-  <script src="${ctx}/assets/js/suam.js"></script>
+  <script src="${ctx}/assets/js/suam.js?v=${assetVersion}"></script>
 </body>
 </html>

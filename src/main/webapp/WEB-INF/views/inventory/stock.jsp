@@ -67,7 +67,7 @@
                     <span><strong><c:out value="${p.name}"/></strong><span class="muted small">SKU: <c:out value="${p.sku}"/></span></span></a></td>
                   <td><c:out value="${p.categoryName}"/></td>
                   <td class="meter-cell">
-                    <svg class="meter" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                    <svg class="meter" width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
                       <rect width="100" height="8" rx="4" class="meter-track"/>
                       <rect width="${p.stockQuantity >= cap ? 100 : p.stockQuantity * 100 / cap}" height="8" rx="4" class="meter-fill meter-${fn:toLowerCase(p.stockStatus)}"/>
                       <line x1="${p.reorderLevel * 100 / cap}" x2="${p.reorderLevel * 100 / cap}" y1="0" y2="8" class="meter-mark"/>

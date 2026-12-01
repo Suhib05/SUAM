@@ -45,6 +45,6 @@
       </div>
     </section>
   </main>
-  <script src="${ctx}/assets/js/suam.js"></script>
+  <script src="${ctx}/assets/js/suam.js?v=${assetVersion}"></script>
 </body>
 </html>

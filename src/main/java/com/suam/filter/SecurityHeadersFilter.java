@@ -44,6 +44,9 @@ public class SecurityHeadersFilter extends HttpFilter {
         // Pages show business data: don't let shared computers cache them.
         if (!req.getRequestURI().startsWith(req.getContextPath() + "/assets/")) {
             res.setHeader("Cache-Control", "no-store");
+        } else {
+            // Asset links carry ?v=<deploy id>, so a new deploy always gets a new URL.
+            res.setHeader("Cache-Control", "public, max-age=86400");
         }
         chain.doFilter(req, res);
     }

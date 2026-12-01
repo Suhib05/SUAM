@@ -20,6 +20,8 @@ public class AppLifecycleListener implements ServletContextListener {
         AppConfig config = AppConfig.get();
         Database.start(config);
         event.getServletContext().setAttribute("currency", config.currency());
+        // Appended to CSS/JS links (?v=…) so browsers fetch fresh files after every deploy.
+        event.getServletContext().setAttribute("assetVersion", Long.toString(System.currentTimeMillis(), 36));
         LOG.info(() -> "SUAM started (db=" + config.dbUrl() + ", zone=" + config.zone() + ")");
     }
 
