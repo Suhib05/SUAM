@@ -236,7 +236,9 @@ post d /reset-password "/reset-password?token=$TOKEN" --data-urlencode "token=$T
 check "new password saved" goes "login?passwordReset"
 req d GET "/reset-password?token=$TOKEN"
 check "link can't be used twice" has "Link expired"
-login b "$SECOND" "Second-Password-3"
+req b GET /dashboard
+check "the reset signed out the old session" goes "login?expired"
+login b2 "$SECOND" "Second-Password-3"
 check "signs in with the new password" goes /dashboard
 
 section "ST-011 — login rate limiting"
@@ -250,7 +252,7 @@ post a /logout /dashboard
 check "logout redirects to sign-in" goes "login?loggedOut"
 req a GET /dashboard
 check "session is gone after logout" goes /login
-req b GET /no-such-page
+req b2 GET /no-such-page
 check "unknown page → 404" is 404
 check "error page leaks no stack trace" bash -c "! grep -qE 'Exception|at com\.suam|\.java:' '$WORK/body'"
 

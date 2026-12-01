@@ -27,7 +27,8 @@ PAGES = [
 ]
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # CHROME_PATH lets you use an installed Chrome instead of "playwright install chromium"
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1)
     page.goto(BASE + "/login")
     page.screenshot(path=f"{OUT}/login.png")
