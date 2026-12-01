@@ -49,12 +49,12 @@ public class UserDao {
     }
 
     /** What the authentication filter needs to know on every request. */
-    public record SessionState(boolean active, int sessionVersion) {
+    public record SessionState(boolean active, int sessionVersion, Role role) {
     }
 
     /** Lightweight per-request check used by the authentication filter. */
     public Optional<SessionState> findSessionState(long id) {
-        String sql = "SELECT active, session_version FROM users WHERE id = ?";
+        String sql = "SELECT active, session_version, role FROM users WHERE id = ?";
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, id);
@@ -62,7 +62,7 @@ public class UserDao {
                 if (!rs.next()) {
                     return Optional.empty();
                 }
-                return Optional.of(new SessionState(rs.getBoolean(1), rs.getInt(2)));
+                return Optional.of(new SessionState(rs.getBoolean(1), rs.getInt(2), Role.valueOf(rs.getString(3))));
             }
         } catch (SQLException e) {
             throw new DataAccessException("findSessionState failed", e);
@@ -116,7 +116,7 @@ public class UserDao {
                 }
                 c.commit();
                 return Optional.of(id);
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException | Error e) {
                 c.rollback();
                 throw e;
             } finally {
@@ -254,8 +254,19 @@ public class UserDao {
         return update("UPDATE users SET pending = FALSE, active = FALSE WHERE id = ? AND pending", id) == 1;
     }
 
+    /**
+     * Updates name, email and role. If the role actually changes, session_version is bumped in
+     * the same statement, so every existing session of that user is rejected on its next request
+     * and nobody keeps permissions they no longer have. (In an UPDATE the right-hand side sees
+     * the row's old values, so {@code role <> ?} compares the old role with the new one.)
+     */
     public void updateDetails(long id, String fullName, String email, Role role) {
-        update("UPDATE users SET full_name = ?, email = ?, role = ? WHERE id = ?", fullName, email, role.name(), id);
+        update("""
+                UPDATE users
+                SET full_name = ?, email = ?, role = ?,
+                    session_version = session_version + CASE WHEN role <> ? THEN 1 ELSE 0 END
+                WHERE id = ?
+                """, fullName, email, role.name(), role.name(), id);
     }
 
     public void updateProfile(long id, String fullName, String email) {

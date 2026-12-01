@@ -58,7 +58,7 @@
     <article class="card cart">
       <header class="card-head slim">
         <h3><ui:icon name="cart"/>Cart <c:if test="${cart.units > 0}"><span class="tag"><c:out value="${cart.units}"/> item<c:if test="${cart.units != 1}">s</c:if></span></c:if></h3>
-        <c:if test="${not cart.empty}">
+        <c:if test="${not empty cart.lines}">
           <form method="post" action="${ctx}/sales/cart/clear" data-confirm="Empty the cart?">
             <input type="hidden" name="_csrf" value="${csrfToken}">
             <button type="submit" class="link small btn-reset">Clear</button>
@@ -116,7 +116,7 @@
 
       <%-- Lines --%>
       <c:choose>
-        <c:when test="${cart.empty}">
+        <c:when test="${empty cart.lines}">
           <div class="cart-empty"><ui:icon name="cart"/><p>Scan or add products to start a sale.</p></div>
         </c:when>
         <c:otherwise>

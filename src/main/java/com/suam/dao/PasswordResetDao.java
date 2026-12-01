@@ -33,7 +33,7 @@ public class PasswordResetDao {
                     ps.executeUpdate();
                 }
                 c.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException | Error e) {
                 c.rollback();
                 throw e;
             } finally {

@@ -1,5 +1,5 @@
 <%-- Application shell: fixed sidebar + top bar. Pages set activeNav, pageTitle, pageSubtitle. --%>
-<c:set var="u" value="${requestScope.currentUser}"/>
+<c:set var="shellUser" value="${requestScope.currentUser}"/>
 <div class="app">
   <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
   <aside class="sidebar" aria-label="Main navigation">
@@ -18,21 +18,21 @@
       <a class="nav-link ${activeNav == 'inventory' ? 'active' : ''}" href="${ctx}/inventory"><ui:icon name="boxes"/><span>Inventory</span></a>
       <a class="nav-link ${activeNav == 'sales' ? 'active' : ''}" href="${ctx}/sales"><ui:icon name="cart"/><span>Sales &amp; Checkout</span></a>
       <a class="nav-link ${activeNav == 'customers' ? 'active' : ''}" href="${ctx}/customers"><ui:icon name="users"/><span>Customers</span></a>
-      <c:if test="${u.admin}">
+      <c:if test="${shellUser.admin}">
         <a class="nav-link ${activeNav == 'suppliers' ? 'active' : ''}" href="${ctx}/suppliers"><ui:icon name="truck"/><span>Suppliers</span></a>
         <a class="nav-link ${activeNav == 'purchase-orders' ? 'active' : ''}" href="${ctx}/purchase-orders"><ui:icon name="clipboard"/><span>Purchase Orders</span></a>
       </c:if>
-      <c:if test="${u.admin}">
+      <c:if test="${shellUser.admin}">
         <a class="nav-link ${activeNav == 'reports' ? 'active' : ''}" href="${ctx}/reports"><ui:icon name="chart"/><span>Reports</span></a>
       </c:if>
 
       <span class="nav-divider" role="separator"></span>
       <span class="nav-group">System</span>
-      <c:if test="${u.admin}">
+      <c:if test="${shellUser.admin}">
         <a class="nav-link ${activeNav == 'users' ? 'active' : ''}" href="${ctx}/users${shellPending > 0 ? '?status=pending' : ''}"><ui:icon name="user-cog"/><span>User Management</span>
           <c:if test="${shellPending > 0}"><span class="nav-badge" title="Access requests waiting"><c:out value="${shellPending}"/></span></c:if></a>
       </c:if>
-      <c:if test="${u.admin}">
+      <c:if test="${shellUser.admin}">
         <a class="nav-link ${activeNav == 'audit' ? 'active' : ''}" href="${ctx}/audit"><ui:icon name="shield"/><span>Audit Log</span></a>
       </c:if>
       <a class="nav-link ${activeNav == 'settings' ? 'active' : ''}" href="${ctx}/settings"><ui:icon name="settings"/><span>Settings</span></a>
@@ -73,17 +73,17 @@
 
       <details class="profile">
         <summary>
-          <span class="avatar"><c:out value="${u.initials}"/></span>
+          <span class="avatar"><c:out value="${shellUser.initials}"/></span>
           <span class="who">
-            <span class="who-name"><c:out value="${u.fullName}"/></span>
-            <span class="who-role"><c:out value="${u.role.label}"/></span>
+            <span class="who-name"><c:out value="${shellUser.fullName}"/></span>
+            <span class="who-role"><c:out value="${shellUser.role.label}"/></span>
           </span>
           <ui:icon name="chevron-down" cls="chev"/>
         </summary>
         <div class="menu">
           <div class="menu-head">
-            <strong><c:out value="${u.fullName}"/></strong>
-            <span><c:out value="${u.email}"/></span>
+            <strong><c:out value="${shellUser.fullName}"/></strong>
+            <span><c:out value="${shellUser.email}"/></span>
           </div>
           <a href="${ctx}/settings"><ui:icon name="settings"/>Settings</a>
           <form action="${ctx}/logout" method="post">

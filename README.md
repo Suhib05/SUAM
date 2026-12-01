@@ -55,8 +55,28 @@ The demo starts with a clothing-store catalogue, customers, suppliers and two we
 - BCrypt, login rate limiting, session-fixation protection, CSRF tokens, strict CSP, role checks on every request and in every service — see [docs/SECURITY.md](docs/SECURITY.md)
 
 **Engineering**
-- 13-table PostgreSQL schema whose constraints keep stock and money consistent (stock can't go negative, ledger rows must balance, history tables reject UPDATE/DELETE)
-- Unit tests for the business rules; GitHub Actions builds, tests, verifies the schema and data consistency, and builds the Docker image on every push
+- 15-table PostgreSQL schema whose constraints keep stock and money consistent: stock can't go negative, ledger rows must balance, and history tables reject UPDATE/DELETE
+- The app logs in as a least-privilege database role. It isn't a superuser, can't run DDL or TRUNCATE, and can't DELETE business records
+- Three test layers: unit tests, integration tests against real PostgreSQL (including 8 tills racing for the last 5 units), and an end-to-end script that drives the running app over HTTP
+- GitHub Actions runs all three on every push, plus schema and consistency checks, a Docker build, an OSV dependency scan and screenshots of the running app. Dependabot opens weekly update PRs
+
+## Screenshots
+
+Real screenshots of SUAM running on Tomcat 10.1 with the sample data. More are in [docs/screenshots](docs/screenshots).
+
+| Dashboard | Checkout |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Checkout](docs/screenshots/checkout.png) |
+| **Inventory** | **Reports** |
+| ![Inventory](docs/screenshots/inventory.png) | ![Reports](docs/screenshots/reports.png) |
+
+To regenerate the screenshots with the app running locally:
+
+```bash
+pip install playwright && python -m playwright install chromium
+SUAM_EMAIL=you@example.com SUAM_PASSWORD='your-password' python scripts/screenshots.py   # writes docs/screenshots/*.png
+# already have Chrome? skip the install and add CHROME_PATH=/path/to/chrome
+```
 
 ## Tech stack
 
@@ -68,7 +88,27 @@ The demo starts with a clothing-store catalogue, customers, suppliers and two we
 | Persistence | DAO + JDBC `PreparedStatement`, HikariCP pool |
 | Database | PostgreSQL 14+ |
 | Runtime | Apache Tomcat 10.1, Java 21 |
-| Build / tests | Maven, JUnit 5 |
+| Build / tests | Maven, JUnit 5 (Surefire unit tests, Failsafe integration tests), bash + curl end-to-end, Playwright screenshots |
+
+## Architecture
+
+```
+Browser ──HTTP──▶ Tomcat 10.1
+                   │
+                   ├─ SecurityHeadersFilter   CSP, X-Frame-Options, no-store…
+                   ├─ AuthenticationFilter    signed in? session still valid (active, version, role)? route allowed for role?
+                   ├─ CsrfFilter              token on every POST
+                   │
+                   ▼
+                 Servlets (controller/)  ──▶  Services (service/)  ──▶  DAOs (dao/)  ──JDBC──▶  PostgreSQL
+                   │  parse + validate          business rules,          PreparedStatement      constraints,
+                   ▼                            role re-checks,          only                   triggers,
+                 JSP views (WEB-INF/views)      Tx.run(...) transactions                        least-privilege role
+```
+
+- **Layered, with no framework.** Servlets parse the request, services hold the rules and open transactions, and DAOs hold the SQL. Views can only be reached through a servlet.
+- **Defense in depth.** Every role check runs twice, once in the filter for the URL and again inside the service method. The database also enforces the critical invariants itself, so a bug in Java can't make stock negative or erase history.
+- **Concurrency.** Checkout, cancellation, adjustments and receiving lock product rows with `SELECT … FOR UPDATE`, always in id order to avoid deadlocks, and commit stock, sale and ledger rows together.
 
 ## Project structure
 
@@ -80,11 +120,17 @@ suam/
 │   ├── 02_grants.sql               # least-privilege grants for the app user
 │   ├── 03_sample_data.sql          # demo catalogue + 2 weeks of sales (dev only)
 │   ├── 04_consistency_checks.sql   # every query should return 0 rows
-│   └── 05_accounts.sql             # account requests, password resets, business settings
+│   ├── 05_accounts.sql             # account requests, password resets, business settings (+2 tables → 15)
+│   └── 06_least_privilege.sql      # final permission set for the app role (safe to re-run)
 ├── docker/initdb/                  # first-start database setup for docker compose
-├── .github/workflows/ci.yml        # build, tests, schema checks, Docker image
+├── .github/workflows/ci.yml        # build, unit/integration/e2e tests, schema checks, Docker, OSV scan
+├── .github/dependabot.yml          # weekly dependency update PRs
+├── scripts/e2e.sh                  # end-to-end checks against a running SUAM
+├── scripts/screenshots.py          # Playwright screenshots → docs/screenshots
 ├── docs/                           # ERD, metric definitions, security plan
-└── src/main/
+└── src/
+  ├── test/java/com/suam/            # unit tests; it/ = integration tests (*IT, need PostgreSQL)
+  └── main/
     ├── java/com/suam/
     │   ├── config/      # env-based config, connection pool, wiring
     │   ├── controller/  # servlets
@@ -125,7 +171,12 @@ psql -U postgres -d suam_db -f database/02_grants.sql
 psql -U postgres -d suam_db -f database/03_sample_data.sql      # optional demo data
 psql -U postgres -d suam_db -f database/04_consistency_checks.sql
 psql -U postgres -d suam_db -f database/05_accounts.sql         # account requests, password resets, business settings
+psql -U postgres -d suam_db -f database/06_least_privilege.sql  # final permissions for the app login
 ```
+
+You should now have 15 tables (`\dt` in psql), and every query in `04_consistency_checks.sql` should print `(0 rows)`.
+
+> **Upgrading an existing database?** Run `05_accounts.sql` (if you haven't yet) and `06_least_privilege.sql`. Both are safe to re-run and leave your data alone. 06 removes permissions the app never needed, such as `DELETE` on sales.
 
 > On Windows, if `psql` isn't found, use the full path, e.g. `"C:\Program Files\PostgreSQL\16\bin\psql.exe"`.
 
@@ -187,8 +238,36 @@ Open **http://localhost:8080/suam**. On the very first visit you'll be sent to *
 ### Run the tests
 
 ```bash
-mvn test
+mvn test                       # unit tests, no database needed
+mvn clean verify               # unit tests + WAR; integration tests are skipped unless SUAM_IT=1
 ```
+
+**Integration tests** run against a real PostgreSQL built from scripts 00–06, using the restricted `suam_app` login. They create their own users and products, so you can point them at your dev database:
+
+```bash
+SUAM_IT=1 SUAM_DB_USER=suam_app SUAM_DB_PASSWORD='your-app-password' mvn verify
+```
+
+```powershell
+$env:SUAM_IT="1"; $env:SUAM_DB_USER="suam_app"; $env:SUAM_DB_PASSWORD="your-app-password"; mvn verify
+```
+
+**End-to-end** (`scripts/e2e.sh`, bash) drives a running SUAM with curl: setup, logins, roles, CSRF, checkout, cancel, purchase-order receiving, CSV export, password reset and the five priority security tests. It expects a **fresh** database (it creates the first admin), so run it in CI or against a throw-away database, not your real one.
+
+## Security
+
+Summary: BCrypt, rate-limited login, session fixation protection, CSRF tokens, a strict CSP, server-side role checks on every request and inside every service, sessions that end when a password, role or active flag changes, an append-only audit log, and a database role with least privilege. Details, the permission table and the five priority security tests are in [docs/SECURITY.md](docs/SECURITY.md).
+
+Found a vulnerability? Please open a private security advisory on GitHub rather than a public issue.
+
+## Known limitations
+
+- Rate limiting is in memory, per server. It resets on restart and isn't shared between instances.
+- One store, one currency, one time zone per installation.
+- No returns or refunds flow yet. Cancelling a whole sale is the only reversal.
+- Session cookies are `Secure` only when served over HTTPS. Production needs TLS in front of Tomcat.
+- jBCrypt 0.4 works and has no known open CVE, but it is unmaintained.
+- Tomcat 10.1.62 has one open CVE that only affects TLS-PSK cluster communication, which SUAM doesn't use. See [docs/SECURITY.md](docs/SECURITY.md#dependencies).
 
 ## Documentation
 
@@ -205,7 +284,11 @@ mvn test
 | Week 2 | Inventory adjustments & history · Checkout, sales history & printable receipts · Customers | ✅ Done |
 | Week 3 | Suppliers · Purchase orders & partial receiving · Reports & CSV · Audit log · Search · Docker · CI | ✅ Done |
 
-Deferred beyond the MVP: barcode scanning, PDF invoices, returns, multiple locations, payment gateway, mobile apps, multi-currency.
+| Release | Security & quality hardening: role-change logout, least-privilege DB role, integration + e2e tests, dependency updates, CI scanning | ✅ Done |
+
+### Future work
+
+Returns and partial refunds · barcode scanning · PDF invoices · multiple store locations · payment gateway · shared (Redis/DB) rate limiting · TOTP two-factor login for Admins · mobile apps · multi-currency.
 
 ## Author
 

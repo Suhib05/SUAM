@@ -26,7 +26,9 @@ public final class Tx {
                 T result = work.run(c);
                 c.commit();
                 return result;
-            } catch (SQLException | RuntimeException e) {
+            } catch (SQLException | RuntimeException | Error e) {
+                // Roll back on *anything*, including Errors: otherwise the finally block's
+                // setAutoCommit(true) would commit the half-finished work (JDBC spec).
                 c.rollback();
                 throw e;
             } finally {

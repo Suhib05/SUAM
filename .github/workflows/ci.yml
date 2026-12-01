@@ -18,15 +18,20 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Compile, test and package the WAR
-        run: mvn -B verify
+      - name: JSP expressions don't use EL reserved words as properties (e.g. cart.empty)
+        run: |
+          ! grep -rnE '\$\{[^}]*\.(empty|not|and|or|eq|ne|lt|gt|le|ge|div|mod|true|false|null|instanceof)\b' src/main/webapp
+      - name: Compile, unit-test and package the WAR (integration tests skip without a database)
+        run: mvn -B clean verify
+      - name: WAR was produced
+        run: test -s target/suam.war
       - uses: actions/upload-artifact@v4
         with:
           name: suam-war
           path: target/suam.war
 
   database:
-    name: Schema & data consistency
+    name: Schema, grants & integration tests (PostgreSQL)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -43,23 +48,111 @@ jobs:
       PGPASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
       - name: Create database and app role
         run: psql -v ON_ERROR_STOP=1 -v app_password='ci-app-only' -f database/00_create_database.sql
       - name: Schema, grants, sample data, migrations
         run: |
-          for f in 01_schema.sql 02_grants.sql 03_sample_data.sql 05_accounts.sql; do
+          for f in 01_schema.sql 02_grants.sql 03_sample_data.sql 05_accounts.sql 06_least_privilege.sql; do
             psql -v ON_ERROR_STOP=1 -d suam_db -f database/$f
           done
+      - name: Migrations are re-runnable
+        run: |
+          psql -v ON_ERROR_STOP=1 -d suam_db -f database/05_accounts.sql
+          psql -v ON_ERROR_STOP=1 -d suam_db -f database/06_least_privilege.sql
       - name: Every consistency check returns zero rows
         run: |
           psql -d suam_db -f database/04_consistency_checks.sql | tee checks.txt
           test "$(grep -c '(0 rows)' checks.txt)" -eq 4
       - name: History tables really are append-only
         run: |
-          ! psql -v ON_ERROR_STOP=1 -d suam_db -c "DELETE FROM inventory_transactions WHERE id = 1"
           psql -v ON_ERROR_STOP=1 -d suam_db -c "INSERT INTO audit_logs (action) VALUES ('CI_PROBE')"
+          ! psql -v ON_ERROR_STOP=1 -d suam_db -c "DELETE FROM inventory_transactions WHERE id = 1"
           ! psql -v ON_ERROR_STOP=1 -d suam_db -c "UPDATE audit_logs SET action = 'x'"
           ! psql -v ON_ERROR_STOP=1 -d suam_db -c "DELETE FROM audit_logs"
+      - name: Integration tests as the restricted app login
+        env:
+          SUAM_IT: "1"
+          SUAM_DB_URL: jdbc:postgresql://localhost:5432/suam_db
+          SUAM_DB_USER: suam_app
+          SUAM_DB_PASSWORD: ci-app-only
+          SUAM_BCRYPT_COST: "10"
+        run: mvn -B verify
+      - name: Ledger still balances after the integration tests
+        run: |
+          psql -d suam_db -f database/04_consistency_checks.sql | tee checks.txt
+          test "$(grep -c '(0 rows)' checks.txt)" -eq 4
+
+  e2e:
+    name: End-to-end on Tomcat (security cases + screenshots)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: suam_db
+      SUAM_DB_URL: jdbc:postgresql://localhost:5432/suam_db
+      SUAM_DB_USER: suam_app
+      SUAM_DB_PASSWORD: ci-app-only
+      SUAM_BCRYPT_COST: "10"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Database
+        run: |
+          psql -v ON_ERROR_STOP=1 -d postgres -v app_password='ci-app-only' -f database/00_create_database.sql
+          for f in 01_schema.sql 02_grants.sql 03_sample_data.sql 05_accounts.sql 06_least_privilege.sql; do
+            psql -v ON_ERROR_STOP=1 -d suam_db -f database/$f
+          done
+      - name: Build
+        run: mvn -B -q package -DskipTests
+      - name: Start Tomcat 10.1 with SUAM
+        run: |
+          nohup mvn -B cargo:run > tomcat.log 2>&1 &
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/suam/login || true)
+            if [ "$code" = "302" ] || [ "$code" = "200" ]; then echo "SUAM is up ($code)"; exit 0; fi
+            sleep 2
+          done
+          echo "SUAM did not start"; tail -100 tomcat.log; exit 1
+      - name: End-to-end checks
+        run: bash scripts/e2e.sh
+        env:
+          TOMCAT_LOG: tomcat.log
+      - name: Screenshots of the running app
+        if: always()
+        run: |
+          pip install --quiet playwright && python -m playwright install --with-deps chromium > /dev/null
+          SUAM_EMAIL=admin@suam.test SUAM_PASSWORD=Admin-Password-2 SCREENSHOT_DIR=screenshots python scripts/screenshots.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suam-screenshots
+          path: screenshots/
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tomcat-log
+          path: |
+            tomcat.log
+            target/container.log
 
   docker:
     name: Docker image builds
@@ -67,3 +160,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t suam:ci .
+
+  dependencies:
+    name: Known-vulnerability scan (OSV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan pom.xml against the OSV database
+        run: |
+          curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/latest/download/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+          ./osv-scanner scan source --lockfile=pom.xml . || (echo "::warning::OSV reported known vulnerabilities — see the log above"; exit 1)

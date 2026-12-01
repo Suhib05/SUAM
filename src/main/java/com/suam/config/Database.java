@@ -38,6 +38,11 @@ public final class Database {
         dataSource = new HikariDataSource(hc);
     }
 
+    /** Starts the pool from the environment (SUAM_DB_*). Used by integration tests. */
+    public static synchronized void startFromEnvironment() {
+        start(AppConfig.get());
+    }
+
     static synchronized void stop() {
         if (dataSource != null) {
             dataSource.close();

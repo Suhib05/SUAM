@@ -43,7 +43,7 @@ public class SettingsDao {
                 }
                 ps.executeBatch();
                 c.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException | Error e) {
                 c.rollback();
                 throw e;
             } finally {

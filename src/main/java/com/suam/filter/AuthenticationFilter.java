@@ -45,6 +45,49 @@ public class AuthenticationFilter extends HttpFilter {
             "/products/new", Set.of(Role.ADMIN)
     );
 
+    /** What the filter needs from the rest of the app — swapped for fakes in tests. */
+    interface Gate {
+        boolean sessionStillValid(SessionUser user);
+
+        void accessDenied(SessionUser user, String path, String ip);
+
+        ShellDao.Counts shellCounts();
+
+        String zoneId();
+    }
+
+    private static final Gate DEFAULT_GATE = new Gate() {
+        @Override
+        public boolean sessionStillValid(SessionUser user) {
+            return Services.auth().isSessionStillValid(user);
+        }
+
+        @Override
+        public void accessDenied(SessionUser user, String path, String ip) {
+            Services.audit().log(user.getId(), "ACCESS_DENIED", "ROUTE", null, path, ip);
+        }
+
+        @Override
+        public ShellDao.Counts shellCounts() {
+            return Services.shell().counts();
+        }
+
+        @Override
+        public String zoneId() {
+            return com.suam.config.AppConfig.get().zone().getId();
+        }
+    };
+
+    private final Gate gate;
+
+    public AuthenticationFilter() {
+        this(DEFAULT_GATE);
+    }
+
+    AuthenticationFilter(Gate gate) {
+        this.gate = gate;
+    }
+
     @Override
     protected void doFilter(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
@@ -63,23 +106,23 @@ public class AuthenticationFilter extends HttpFilter {
             return;
         }
 
-        if (!Services.auth().isSessionStillValid(user)) {
+        if (!gate.sessionStillValid(user)) {
             session.invalidate();
             res.sendRedirect(req.getContextPath() + "/login?expired");
             return;
         }
 
         if (!isAllowed(path, user.getRole())) {
-            Services.audit().log(user.getId(), "ACCESS_DENIED", "ROUTE", null, path, req.getRemoteAddr());
+            gate.accessDenied(user, path, req.getRemoteAddr());
             res.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
         req.setAttribute("currentUser", user);
         // Numbers the shell shows on every page (bell + pending requests). One cheap query.
-        ShellDao.Counts counts = Services.shell().counts();
+        ShellDao.Counts counts = gate.shellCounts();
         req.setAttribute("shellAttention", counts.attention());
-        req.setAttribute("zoneId", com.suam.config.AppConfig.get().zone().getId());
+        req.setAttribute("zoneId", gate.zoneId());
         req.setAttribute("shellPending", user.isAdmin() ? counts.pendingUsers() : 0L);
         chain.doFilter(req, res);
     }
