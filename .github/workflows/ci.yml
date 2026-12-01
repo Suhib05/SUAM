@@ -125,7 +125,7 @@ jobs:
         run: mvn -B -q package -DskipTests
       - name: Start Tomcat 10.1 with SUAM
         run: |
-          nohup mvn -B cargo:run > tomcat.log 2>&1 &
+          nohup mvn -B org.codehaus.cargo:cargo-maven3-plugin:run > tomcat.log 2>&1 &
           for i in $(seq 1 90); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/suam/login || true)
             if [ "$code" = "302" ] || [ "$code" = "200" ]; then echo "SUAM is up ($code)"; exit 0; fi
