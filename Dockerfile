@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # ---- run -----------------------------------------------------------------
-FROM tomcat:10.1-jre21-temurin
+FROM tomcat:11.0-jre21-temurin
 # Drop Tomcat's sample apps (manager, examples …): smaller attack surface.
 RUN rm -rf /usr/local/tomcat/webapps/* \
  && useradd --system --uid 10001 --home /usr/local/tomcat suam \
